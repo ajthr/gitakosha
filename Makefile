@@ -1,5 +1,6 @@
 .PHONY: setup test
 setup:
+	python -m pip install -r requirements.txt
 	pnpm install
 
 test:

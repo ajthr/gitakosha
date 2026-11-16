@@ -1,0 +1,72 @@
+openapi: 3.1.0
+info: {title: Bhagavad Gita API, version: 1.0.0, description: "Open, read-only content API. Data is open-licensed; see /v1/meta."}
+servers: [{url: https://api.example.org}]
+tags: [{name: Content}, {name: Admin, description: Authenticated; not for public clients}]
+security: [{}, {ApiKey: []}]          # anonymous allowed (lowest limits); key raises limits
+paths:
+  /v1/meta:          {get: {tags: [Content], summary: Data version, counts, licence, operationId: getMeta, responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /v1/chapters:      {get: {tags: [Content], operationId: listChapters, responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /v1/chapters/{chapter}:
+    get: {tags: [Content], operationId: getChapter, parameters: [{$ref: '#/components/parameters/Chapter'}], responses: {'200': {$ref: '#/components/responses/Ok'}, '404': {$ref: '#/components/responses/Error'}}}
+  /v1/chapters/{chapter}/verses:
+    get: {tags: [Content], operationId: listChapterVerses, parameters: [{$ref: '#/components/parameters/Chapter'}, {$ref: '#/components/parameters/Fields'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /v1/verses:
+    get:
+      tags: [Content]
+      operationId: listVerses
+      summary: Filter by speaker, chapter or term; paginated
+      parameters: [{name: speaker, in: query, schema: {type: string, enum: [krishna, arjuna, sanjaya, dhritarashtra]}}, {name: chapter, in: query, schema: {type: integer}}, {name: term, in: query, schema: {type: string}}, {$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Fields'}]
+      responses: {'200': {$ref: '#/components/responses/Ok'}}
+  /v1/verses/{verse}:
+    get: {tags: [Content], operationId: getVerse, summary: "verse = BG-02-047 or 2.47", parameters: [{name: verse, in: path, required: true, schema: {type: string}}, {name: include, in: query, description: "comma list: translations,words,explanation,commentaries,xrefs", schema: {type: string}}, {name: lang, in: query, schema: {type: string, default: en}}], responses: {'200': {$ref: '#/components/responses/Ok'}, '404': {$ref: '#/components/responses/Error'}}}
+  /v1/search:        {get: {tags: [Content], operationId: search, parameters: [{name: q, in: query, required: true, schema: {type: string, minLength: 2}}, {$ref: '#/components/parameters/Limit'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /v1/verse-of-the-day: {get: {tags: [Content], operationId: verseOfTheDay, parameters: [{name: date, in: query, schema: {type: string, format: date}}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /v1/popular:       {get: {tags: [Content], operationId: listPopular, responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /v1/glossary:      {get: {tags: [Content], operationId: listGlossary, responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /v1/glossary/{term}: {get: {tags: [Content], operationId: getTerm, parameters: [{name: term, in: path, required: true, schema: {type: string}}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /v1/themes:        {get: {tags: [Content], operationId: listThemes, responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /v1/themes/{theme}: {get: {tags: [Content], operationId: getTheme, parameters: [{name: theme, in: path, required: true, schema: {type: string}}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /v1/sources:       {get: {tags: [Content], operationId: listSources, responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /v1/corrections:   {get: {tags: [Content], operationId: listCorrections, parameters: [{$ref: '#/components/parameters/Cursor'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  # ---- Admin (Bearer session; every write creates a revision row) ----
+  /admin/v1/auth/login:  {post: {tags: [Admin], operationId: adminLogin, security: [], responses: {'200': {description: Session cookie set}}}}
+  /admin/v1/verses/{verse}: {patch: {tags: [Admin], operationId: adminUpdateVerse, security: [{Session: []}], parameters: [{name: verse, in: path, required: true, schema: {type: string}}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /admin/v1/verses/{verse}/status: {put: {tags: [Admin], operationId: adminSetStatus, summary: draft|reviewed|published, security: [{Session: []}], parameters: [{name: verse, in: path, required: true, schema: {type: string}}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /admin/v1/releases:    {post: {tags: [Admin], operationId: adminPublish, summary: Bump dataVersion, rebuild search, export JSON snapshot, security: [{Session: []}], responses: {'201': {$ref: '#/components/responses/Ok'}}}}
+  /admin/v1/clients:     {get: {tags: [Admin], operationId: adminListClients, security: [{Session: []}], responses: {'200': {$ref: '#/components/responses/Ok'}}}, post: {tags: [Admin], operationId: adminCreateClient, summary: Returns the key once, security: [{Session: []}], responses: {'201': {$ref: '#/components/responses/Ok'}}}}
+  /admin/v1/clients/{id}: {patch: {tags: [Admin], operationId: adminUpdateClient, summary: Revoke, rotate, change limits, security: [{Session: []}], parameters: [{name: id, in: path, required: true, schema: {type: string}}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /admin/v1/analytics/summary: {get: {tags: [Admin], operationId: adminAnalytics, parameters: [{name: days, in: query, schema: {type: integer, default: 30}}], security: [{Session: []}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /admin/v1/logs:        {get: {tags: [Admin], operationId: adminLogs, parameters: [{name: client, in: query, schema: {type: string}}, {name: status, in: query, schema: {type: string}}, {$ref: '#/components/parameters/Cursor'}], security: [{Session: []}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+components:
+  securitySchemes:
+    ApiKey:  {type: apiKey, in: header, name: X-API-Key}
+    Session: {type: apiKey, in: cookie, name: gita_admin}
+  parameters:
+    Chapter: {name: chapter, in: path, required: true, schema: {type: integer, minimum: 1, maximum: 18}}
+    Cursor:  {name: cursor, in: query, schema: {type: string}}
+    Limit:   {name: limit, in: query, schema: {type: integer, default: 50, maximum: 200}}
+    Fields:  {name: fields, in: query, description: Comma list to trim the payload, schema: {type: string}}
+    XClient: {name: X-Client-Id, in: header, description: "Self-declared client id, e.g. gita-web", schema: {type: string}}
+  headers:
+    RateLimit: {description: Requests left in the window, schema: {type: integer}}
+  schemas:
+    Meta:
+      type: object
+      required: [requestId, apiVersion, dataVersion, clientClass]
+      properties:
+        requestId: {type: string, format: uuid}
+        apiVersion: {type: string, example: v1}
+        dataVersion: {type: integer, description: Increments on every published release}
+        clientClass: {type: string, enum: [official, registered, anonymous]}
+        pagination: {type: object, properties: {nextCursor: {type: [string, 'null']}, limit: {type: integer}}}
+    Error:
+      type: object
+      required: [code, message]
+      properties: {code: {type: string, example: NOT_FOUND}, message: {type: string}, details: {type: object}}
+    Envelope:
+      type: object
+      required: [data, meta, error]
+      properties: {data: {}, meta: {$ref: '#/components/schemas/Meta'}, error: {oneOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}}
+  responses:
+    Ok:    {description: Success, headers: {ETag: {schema: {type: string}}, RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}}, content: {application/json: {schema: {$ref: '#/components/schemas/Envelope'}}}}
+    Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Envelope'}}}}
