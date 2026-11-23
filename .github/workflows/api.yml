@@ -1,0 +1,25 @@
+name: api
+on:
+  push:
+    paths: &paths
+      - 'apps/api/**'
+      - 'packages/**'
+      - 'contracts/**'
+      - 'scripts/**'
+      - 'Makefile'
+      - 'requirements.txt'
+      - '.github/workflows/api.yml'
+      - 'data/**'
+      - 'db/**'
+  pull_request:
+    paths: *paths
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: make test

@@ -1,0 +1,28 @@
+﻿name: web
+on:
+  push:
+    paths: &paths
+      - 'apps/web/**'
+      - 'packages/**'
+      - 'contracts/**'
+      - 'scripts/**'
+      - 'Makefile'
+      - 'requirements.txt'
+      - '.github/workflows/web.yml'
+      - 'pnpm-workspace.yaml'
+      - 'package.json'
+  pull_request:
+    paths: *paths
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: make test
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm --filter web run --if-present test

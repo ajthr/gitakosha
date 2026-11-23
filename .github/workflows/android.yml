@@ -1,0 +1,29 @@
+﻿name: android
+on:
+  push:
+    paths: &paths
+      - 'apps/android/**'
+      - 'packages/**'
+      - 'contracts/**'
+      - 'scripts/**'
+      - 'Makefile'
+      - 'requirements.txt'
+      - '.github/workflows/android.yml'
+      - 'pnpm-workspace.yaml'
+      - 'package.json'
+  pull_request:
+    paths: *paths
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: make test
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12'
+      - run: gradle -p apps/android build
