@@ -5,3 +5,4 @@ setup:
 
 test:
 	python -m unittest discover -s scripts -v
+	python scripts/validate_data.py
