@@ -6,6 +6,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from validate_data import validate
+
 
 def extract(path: Path) -> dict[str, Any]:
     html = path.read_text(encoding="utf8")
@@ -23,8 +25,13 @@ def main() -> None:
     parser.add_argument("html", type=Path)
     parser.add_argument("--output", type=Path, default=Path("data/gita.json"))
     args = parser.parse_args()
-    data = extract(args.html)
-    args.output.write_text(
+    import_data(args.html, args.output)
+
+
+def import_data(html: Path, output: Path) -> None:
+    data = extract(html)
+    validate(data)
+    output.write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n",
         encoding="utf8",
         newline="\n",
