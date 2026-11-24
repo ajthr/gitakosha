@@ -11,6 +11,7 @@ from threading import Lock
 from uuid import uuid4
 
 import sqlalchemy as sa
+from content import router
 from database import connect
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
@@ -252,6 +253,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise ApiError(503, "UNAVAILABLE", "Database unavailable") from exc
         return reply(request, {"status": "ok"})
 
+    app.include_router(router)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.origins),
