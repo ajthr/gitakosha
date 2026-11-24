@@ -23,8 +23,10 @@ class MigrationTest(unittest.TestCase):
                 sql = Path("db/schema.sql").read_text(encoding="utf8")
                 expected = set(re.findall(r"CREATE TABLE (\w+)", sql))
                 engine = sa.create_engine(url)
+                actual = set(sa.inspect(engine).get_table_names())
+                self.assertIn("verse_fts", actual)
                 self.assertEqual(
-                    set(sa.inspect(engine).get_table_names()),
+                    {name for name in actual if not name.startswith("verse_fts")},
                     expected | {"alembic_version"},
                 )
                 for table in metadata.sorted_tables:

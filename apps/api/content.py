@@ -7,6 +7,7 @@ import sqlalchemy as sa
 from fastapi import APIRouter, Depends, Path, Query, Request
 from models import metadata
 from protocol import ApiError, reply
+from search import matching_verses, reference_rank
 from sqlalchemy.engine import Connection
 
 router = APIRouter(prefix="/v1")
@@ -129,6 +130,7 @@ def list_verses(
     db: DB,
     speaker: str | None = None,
     chapter: Annotated[int | None, Query(ge=1, le=18)] = None,
+    term: Annotated[str | None, Query(min_length=2, max_length=200)] = None,
     cursor: str | None = None,
     limit: page_limit = 50,
     fields: str | None = None,
@@ -140,6 +142,8 @@ def list_verses(
         query = query.where(verses.c.speaker_id.in_(speaker_groups[speaker]))
     if chapter is not None:
         query = query.where(verses.c.chapter_id == chapter)
+    if term is not None:
+        query = query.where(verses.c.id.in_(matching_verses(db, term)))
     data, pagination = page(db, query, verses.c.global_no, cursor, limit)
     return reply(request, projection(data, fields), pagination=pagination)
 
@@ -207,6 +211,23 @@ def get_verse(
         raise ApiError(400, "INVALID_PARAM", "Unknown verse expansion")
     row = one(db, published().where(verses.c.id == verse), "Verse")
     return reply(request, verse_details(db, row, includes, lang))
+
+
+@router.get("/search")
+def search(
+    request: Request,
+    db: DB,
+    q: Annotated[str, Query(min_length=2, max_length=200)],
+    limit: page_limit = 50,
+):
+    data = rows(
+        db,
+        published()
+        .where(verses.c.id.in_(matching_verses(db, q)))
+        .order_by(reference_rank(q), verses.c.global_no)
+        .limit(limit),
+    )
+    return reply(request, data)
 
 
 @router.get("/verse-of-the-day")

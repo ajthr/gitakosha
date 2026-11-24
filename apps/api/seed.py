@@ -7,6 +7,7 @@ from typing import Any
 
 from database import connect
 from models import metadata
+from search import rebuild
 from sqlalchemy import select
 from sqlalchemy.engine import Connection, Engine
 
@@ -44,6 +45,7 @@ def load_snapshot(engine: Engine, data: dict[str, Any]) -> bool:
 
 def seed_content(connection: Connection, data: dict[str, Any]) -> None:
     rows: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    documents = {}
     for key, source in data["sources"].items():
         rows["sources"].append(
             dict(
@@ -95,6 +97,16 @@ def seed_content(connection: Connection, data: dict[str, Any]) -> None:
             }
         )
         add_verse_details(rows, verse)
+        documents[key] = " ".join(
+            [
+                verse["sa"],
+                verse["tr"],
+                verse["spk"],
+                verse.get("en", ""),
+                verse.get("lit", ""),
+            ]
+            + ([prelude["sa"], prelude["tr"], prelude["en"]] if prelude else [])
+        )
     for term in data["glossary"]:
         rows["glossary_terms"].append(
             {
@@ -143,6 +155,7 @@ def seed_content(connection: Connection, data: dict[str, Any]) -> None:
     for table in metadata.sorted_tables:
         if rows[table.name]:
             connection.execute(table.insert(), rows[table.name])
+    rebuild(connection, documents)
 
 
 def add_verse_details(
