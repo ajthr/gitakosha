@@ -4,47 +4,61 @@ servers: [{url: https://api.example.org}]
 tags: [{name: Content}, {name: Admin, description: Authenticated; not for public clients}]
 security: [{}, {ApiKey: []}]          # anonymous allowed (lowest limits); key raises limits
 paths:
-  /v1/meta:          {get: {tags: [Content], summary: Data version, counts, licence, operationId: getMeta, responses: {'200': {$ref: '#/components/responses/Ok'}}}}
-  /v1/chapters:      {get: {tags: [Content], operationId: listChapters, responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /healthz:
+    get:
+      tags: [Infrastructure]
+      operationId: getHealth
+      security: []
+      responses:
+        '200': {$ref: '#/components/responses/getHealth'}
+        '503': {$ref: '#/components/responses/Error'}
+  /v1/meta:          {get: {tags: [Content], summary: "Data version, counts, licence", operationId: getMeta, responses: {'200': {$ref: '#/components/responses/getMeta'}, '304': {$ref: '#/components/responses/NotModified'}, '429': {$ref: '#/components/responses/RateLimited'}, default: {$ref: '#/components/responses/Error'}}}}
+  /v1/chapters:      {get: {tags: [Content], operationId: listChapters, responses: {'200': {$ref: '#/components/responses/listChapters'}, '304': {$ref: '#/components/responses/NotModified'}, '429': {$ref: '#/components/responses/RateLimited'}, default: {$ref: '#/components/responses/Error'}}}}
   /v1/chapters/{chapter}:
-    get: {tags: [Content], operationId: getChapter, parameters: [{$ref: '#/components/parameters/Chapter'}], responses: {'200': {$ref: '#/components/responses/Ok'}, '404': {$ref: '#/components/responses/Error'}}}
+    get: {tags: [Content], operationId: getChapter, parameters: [{$ref: '#/components/parameters/Chapter'}], responses: {'200': {$ref: '#/components/responses/getChapter'}, '404': {$ref: '#/components/responses/Error'}, '304': {$ref: '#/components/responses/NotModified'}, '429': {$ref: '#/components/responses/RateLimited'}, default: {$ref: '#/components/responses/Error'}}}
   /v1/chapters/{chapter}/verses:
-    get: {tags: [Content], operationId: listChapterVerses, parameters: [{$ref: '#/components/parameters/Chapter'}, {$ref: '#/components/parameters/Fields'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}
+    get: {tags: [Content], operationId: listChapterVerses, parameters: [{$ref: '#/components/parameters/Chapter'}, {$ref: '#/components/parameters/Fields'}, {$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}], responses: {'200': {$ref: '#/components/responses/listChapterVerses'}, '304': {$ref: '#/components/responses/NotModified'}, '429': {$ref: '#/components/responses/RateLimited'}, default: {$ref: '#/components/responses/Error'}}}
   /v1/verses:
     get:
       tags: [Content]
       operationId: listVerses
       summary: Filter by speaker, chapter or term; paginated
-      parameters: [{name: speaker, in: query, schema: {type: string, enum: [krishna, arjuna, sanjaya, dhritarashtra]}}, {name: chapter, in: query, schema: {type: integer}}, {name: term, in: query, schema: {type: string}}, {$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Fields'}]
-      responses: {'200': {$ref: '#/components/responses/Ok'}}
+      parameters: [{name: speaker, in: query, schema: {type: string, enum: [krishna, arjuna, sanjaya, dhritarashtra]}}, {name: chapter, in: query, schema: {type: integer, minimum: 1, maximum: 18}}, {name: term, in: query, schema: {type: string, minLength: 2, maxLength: 200}}, {$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Fields'}]
+      responses: {'200': {$ref: '#/components/responses/listVerses'}, '304': {$ref: '#/components/responses/NotModified'}, '429': {$ref: '#/components/responses/RateLimited'}, default: {$ref: '#/components/responses/Error'}}
   /v1/verses/{verse}:
-    get: {tags: [Content], operationId: getVerse, summary: "verse = BG-02-047 or 2.47", parameters: [{name: verse, in: path, required: true, schema: {type: string}}, {name: include, in: query, description: "comma list: translations,words,explanation,commentaries,xrefs", schema: {type: string}}, {name: lang, in: query, schema: {type: string, default: en}}], responses: {'200': {$ref: '#/components/responses/Ok'}, '404': {$ref: '#/components/responses/Error'}}}
-  /v1/search:        {get: {tags: [Content], operationId: search, parameters: [{name: q, in: query, required: true, schema: {type: string, minLength: 2}}, {$ref: '#/components/parameters/Limit'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
-  /v1/verse-of-the-day: {get: {tags: [Content], operationId: verseOfTheDay, parameters: [{name: date, in: query, schema: {type: string, format: date}}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
-  /v1/popular:       {get: {tags: [Content], operationId: listPopular, responses: {'200': {$ref: '#/components/responses/Ok'}}}}
-  /v1/glossary:      {get: {tags: [Content], operationId: listGlossary, responses: {'200': {$ref: '#/components/responses/Ok'}}}}
-  /v1/glossary/{term}: {get: {tags: [Content], operationId: getTerm, parameters: [{name: term, in: path, required: true, schema: {type: string}}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
-  /v1/themes:        {get: {tags: [Content], operationId: listThemes, responses: {'200': {$ref: '#/components/responses/Ok'}}}}
-  /v1/themes/{theme}: {get: {tags: [Content], operationId: getTheme, parameters: [{name: theme, in: path, required: true, schema: {type: string}}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
-  /v1/sources:       {get: {tags: [Content], operationId: listSources, responses: {'200': {$ref: '#/components/responses/Ok'}}}}
-  /v1/corrections:   {get: {tags: [Content], operationId: listCorrections, parameters: [{$ref: '#/components/parameters/Cursor'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+    get: {tags: [Content], operationId: getVerse, summary: "verse = BG-02-047 or 2.47", parameters: [{name: verse, in: path, required: true, schema: {type: string}}, {name: include, in: query, description: "comma list: translations,words,explanation,commentaries,xrefs", schema: {type: string}}, {name: lang, in: query, schema: {type: string, default: en}}], responses: {'200': {$ref: '#/components/responses/getVerse'}, '404': {$ref: '#/components/responses/Error'}, '304': {$ref: '#/components/responses/NotModified'}, '429': {$ref: '#/components/responses/RateLimited'}, default: {$ref: '#/components/responses/Error'}}}
+  /v1/search:
+    get:
+      tags: [Content]
+      operationId: search
+      description: Matches Sanskrit, accent-folded IAST, English and verse references. For Chapter 13, a dotted reference can match both the canonical number and an alternate edition number. Canonical matches appear first.
+      parameters: [{name: q, in: query, required: true, schema: {type: string, minLength: 2, maxLength: 200}}, {$ref: '#/components/parameters/Limit'}]
+      responses: {'200': {$ref: '#/components/responses/search'}, '304': {$ref: '#/components/responses/NotModified'}, '429': {$ref: '#/components/responses/RateLimited'}, default: {$ref: '#/components/responses/Error'}}
+  /v1/verse-of-the-day: {get: {tags: [Content], operationId: verseOfTheDay, parameters: [{name: date, in: query, schema: {type: string, format: date}}], responses: {'200': {$ref: '#/components/responses/verseOfTheDay'}, '304': {$ref: '#/components/responses/NotModified'}, '429': {$ref: '#/components/responses/RateLimited'}, default: {$ref: '#/components/responses/Error'}}}}
+  /v1/popular:       {get: {tags: [Content], operationId: listPopular, responses: {'200': {$ref: '#/components/responses/listPopular'}, '304': {$ref: '#/components/responses/NotModified'}, '429': {$ref: '#/components/responses/RateLimited'}, default: {$ref: '#/components/responses/Error'}}}}
+  /v1/glossary:      {get: {tags: [Content], operationId: listGlossary, responses: {'200': {$ref: '#/components/responses/listGlossary'}, '304': {$ref: '#/components/responses/NotModified'}, '429': {$ref: '#/components/responses/RateLimited'}, default: {$ref: '#/components/responses/Error'}}}}
+  /v1/glossary/{term}: {get: {tags: [Content], operationId: getTerm, parameters: [{name: term, in: path, required: true, schema: {type: string}}], responses: {'200': {$ref: '#/components/responses/getTerm'}, '304': {$ref: '#/components/responses/NotModified'}, '429': {$ref: '#/components/responses/RateLimited'}, default: {$ref: '#/components/responses/Error'}}}}
+  /v1/themes:        {get: {tags: [Content], operationId: listThemes, responses: {'200': {$ref: '#/components/responses/listThemes'}, '304': {$ref: '#/components/responses/NotModified'}, '429': {$ref: '#/components/responses/RateLimited'}, default: {$ref: '#/components/responses/Error'}}}}
+  /v1/themes/{theme}: {get: {tags: [Content], operationId: getTheme, parameters: [{name: theme, in: path, required: true, schema: {type: string}}], responses: {'200': {$ref: '#/components/responses/getTheme'}, '304': {$ref: '#/components/responses/NotModified'}, '429': {$ref: '#/components/responses/RateLimited'}, default: {$ref: '#/components/responses/Error'}}}}
+  /v1/sources:       {get: {tags: [Content], operationId: listSources, responses: {'200': {$ref: '#/components/responses/listSources'}, '304': {$ref: '#/components/responses/NotModified'}, '429': {$ref: '#/components/responses/RateLimited'}, default: {$ref: '#/components/responses/Error'}}}}
+  /v1/corrections:   {get: {tags: [Content], operationId: listCorrections, parameters: [{$ref: '#/components/parameters/Cursor'}], responses: {'200': {$ref: '#/components/responses/listCorrections'}, '304': {$ref: '#/components/responses/NotModified'}, '429': {$ref: '#/components/responses/RateLimited'}, default: {$ref: '#/components/responses/Error'}}}}
   # ---- Admin (Bearer session; every write creates a revision row) ----
-  /admin/v1/auth/login:  {post: {tags: [Admin], operationId: adminLogin, security: [], responses: {'200': {description: Session cookie set}}}}
+  /admin/v1/auth/login:  {post: {tags: [Admin], operationId: adminLogin, security: [], responses: {'200': {description: Bearer access and refresh tokens issued after TOTP verification}}}}
   /admin/v1/verses/{verse}: {patch: {tags: [Admin], operationId: adminUpdateVerse, security: [{Session: []}], parameters: [{name: verse, in: path, required: true, schema: {type: string}}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
   /admin/v1/verses/{verse}/status: {put: {tags: [Admin], operationId: adminSetStatus, summary: draft|reviewed|published, security: [{Session: []}], parameters: [{name: verse, in: path, required: true, schema: {type: string}}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
-  /admin/v1/releases:    {post: {tags: [Admin], operationId: adminPublish, summary: Bump dataVersion, rebuild search, export JSON snapshot, security: [{Session: []}], responses: {'201': {$ref: '#/components/responses/Ok'}}}}
+  /admin/v1/releases:    {post: {tags: [Admin], operationId: adminPublish, summary: "Bump dataVersion, rebuild search, export JSON snapshot", security: [{Session: []}], responses: {'201': {$ref: '#/components/responses/Ok'}}}}
   /admin/v1/clients:     {get: {tags: [Admin], operationId: adminListClients, security: [{Session: []}], responses: {'200': {$ref: '#/components/responses/Ok'}}}, post: {tags: [Admin], operationId: adminCreateClient, summary: Returns the key once, security: [{Session: []}], responses: {'201': {$ref: '#/components/responses/Ok'}}}}
-  /admin/v1/clients/{id}: {patch: {tags: [Admin], operationId: adminUpdateClient, summary: Revoke, rotate, change limits, security: [{Session: []}], parameters: [{name: id, in: path, required: true, schema: {type: string}}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
+  /admin/v1/clients/{id}: {patch: {tags: [Admin], operationId: adminUpdateClient, summary: "Revoke, rotate, change limits", security: [{Session: []}], parameters: [{name: id, in: path, required: true, schema: {type: string}}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
   /admin/v1/analytics/summary: {get: {tags: [Admin], operationId: adminAnalytics, parameters: [{name: days, in: query, schema: {type: integer, default: 30}}], security: [{Session: []}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
   /admin/v1/logs:        {get: {tags: [Admin], operationId: adminLogs, parameters: [{name: client, in: query, schema: {type: string}}, {name: status, in: query, schema: {type: string}}, {$ref: '#/components/parameters/Cursor'}], security: [{Session: []}], responses: {'200': {$ref: '#/components/responses/Ok'}}}}
 components:
   securitySchemes:
     ApiKey:  {type: apiKey, in: header, name: X-API-Key}
-    Session: {type: apiKey, in: cookie, name: gita_admin}
+    Session: {type: http, scheme: bearer}
   parameters:
     Chapter: {name: chapter, in: path, required: true, schema: {type: integer, minimum: 1, maximum: 18}}
     Cursor:  {name: cursor, in: query, schema: {type: string}}
-    Limit:   {name: limit, in: query, schema: {type: integer, default: 50, maximum: 200}}
+    Limit:   {name: limit, in: query, schema: {type: integer, default: 50, minimum: 1, maximum: 200}}
     Fields:  {name: fields, in: query, description: Comma list to trim the payload, schema: {type: string}}
     XClient: {name: X-Client-Id, in: header, description: "Self-declared client id, e.g. gita-web", schema: {type: string}}
   headers:
@@ -67,6 +81,386 @@ components:
       type: object
       required: [data, meta, error]
       properties: {data: {}, meta: {$ref: '#/components/schemas/Meta'}, error: {oneOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}}
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string}
+    Project:
+      type: object
+      required: [name, chapterCount, verseCount, license, sources]
+      properties:
+        name: {type: string}
+        chapterCount: {type: integer}
+        verseCount: {type: integer}
+        license: {type: string}
+        sources: {type: array, items: {$ref: '#/components/schemas/Source'}}
+    Source:
+      type: object
+      required: [id, title, url, license, attribution]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        url: {type: [string, 'null']}
+        license: {type: [string, 'null']}
+        attribution: {type: [string, 'null']}
+    Chapter:
+      type: object
+      required: [id, name_sa, name_iast, name_en, summary, verse_count]
+      properties:
+        id: {type: integer}
+        name_sa: {type: string}
+        name_iast: {type: string}
+        name_en: {type: string}
+        summary: {type: [string, 'null']}
+        verse_count: {type: integer}
+    Prelude:
+      type: object
+      required: [sanskrit, iast, translation]
+      properties:
+        sanskrit: {type: string}
+        iast: {type: string}
+        translation: {type: string}
+    Verse:
+      type: object
+      properties:
+        id: {type: string}
+        chapter_id: {type: integer}
+        number: {type: integer}
+        global_no: {type: integer}
+        sanskrit: {type: string}
+        iast: {type: string}
+        speaker_id: {type: [string, 'null']}
+        listener_id: {type: [string, 'null']}
+        alt_number_701: {type: [integer, 'null']}
+        numbering_note: {type: [string, 'null']}
+        prelude: {oneOf: [{$ref: '#/components/schemas/Prelude'}, {type: 'null'}]}
+    VerseDetail:
+      allOf:
+      - {$ref: '#/components/schemas/Verse'}
+      - type: object
+        properties:
+          translations: {type: array, items: {$ref: '#/components/schemas/Translation'}}
+          words: {type: array, items: {$ref: '#/components/schemas/Word'}}
+          explanation: {oneOf: [{$ref: '#/components/schemas/Explanation'}, {type: 'null'}]}
+          commentaries: {type: array, items: {$ref: '#/components/schemas/Commentary'}}
+          xrefs: {type: array, items: {$ref: '#/components/schemas/CrossReference'}}
+    Translation:
+      type: object
+      required: [language, kind, body, source_id, license, attribution]
+      properties:
+        language: {type: string}
+        kind: {type: string}
+        body: {type: string}
+        source_id: {type: [string, 'null']}
+        license: {type: [string, 'null']}
+        attribution: {type: [string, 'null']}
+    Word:
+      type: object
+      required: [position, sanskrit, iast, root, grammar, pos, literal, contextual]
+      properties:
+        position: {type: integer}
+        sanskrit: {type: string}
+        iast: {type: string}
+        root: {type: [string, 'null']}
+        grammar: {type: [string, 'null']}
+        pos: {type: [string, 'null']}
+        literal: {type: [string, 'null']}
+        contextual: {type: [string, 'null']}
+    Explanation:
+      type: object
+      required: [summary, detail, practical, concepts, misunderstandings, reflections]
+      properties:
+        summary: {type: [string, 'null']}
+        detail: {type: [string, 'null']}
+        practical: {type: [string, 'null']}
+        concepts: {type: [array, 'null'], items: {type: string}}
+        misunderstandings: {type: [array, 'null'], items: {type: string}}
+        reflections: {type: [array, 'null'], items: {type: string}}
+    Commentary:
+      type: object
+      required: [id, tradition, commentator, summary, source_id]
+      properties:
+        id: {type: integer}
+        tradition: {type: string}
+        commentator: {type: string}
+        summary: {type: string}
+        source_id: {type: [string, 'null']}
+    CrossReference:
+      type: object
+      required: [from_verse, to_verse, relationship, note]
+      properties:
+        from_verse: {type: string}
+        to_verse: {type: string}
+        relationship: {type: string}
+        note: {type: [string, 'null']}
+    GlossaryTerm:
+      type: object
+      required: [id, sanskrit, iast, meaning, key_verses]
+      properties:
+        id: {type: string}
+        sanskrit: {type: string}
+        iast: {type: string}
+        meaning: {type: string}
+        key_verses: {type: array, items: {type: string}}
+    Theme:
+      type: object
+      required: [id, title, description, chapters, key_verses]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        description: {type: [string, 'null']}
+        chapters: {type: array, items: {type: integer}}
+        key_verses: {type: array, items: {type: string}}
+    PopularVerse:
+      type: object
+      required: [verse_id, label, sort]
+      properties:
+        verse_id: {type: string}
+        label: {type: string}
+        sort: {type: [integer, 'null']}
+    Correction:
+      type: object
+      required: [id, verse_id, field, was, now, reason, release_version, created_at]
+      properties:
+        id: {type: integer}
+        verse_id: {type: string}
+        field: {type: string}
+        was: {type: [string, 'null']}
+        now: {type: [string, 'null']}
+        reason: {type: [string, 'null']}
+        release_version: {type: [integer, 'null']}
+        created_at: {type: [string, 'null']}
+    HealthEnvelope:
+      type: object
+      required: [data, meta, error]
+      properties:
+        data: {$ref: '#/components/schemas/Health'}
+        meta: {$ref: '#/components/schemas/Meta'}
+        error: {oneOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}
+    ProjectEnvelope:
+      type: object
+      required: [data, meta, error]
+      properties:
+        data: {$ref: '#/components/schemas/Project'}
+        meta: {$ref: '#/components/schemas/Meta'}
+        error: {oneOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}
+    ChapterListEnvelope:
+      type: object
+      required: [data, meta, error]
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/Chapter'}}
+        meta: {$ref: '#/components/schemas/Meta'}
+        error: {oneOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}
+    ChapterEnvelope:
+      type: object
+      required: [data, meta, error]
+      properties:
+        data: {$ref: '#/components/schemas/Chapter'}
+        meta: {$ref: '#/components/schemas/Meta'}
+        error: {oneOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}
+    VerseListEnvelope:
+      type: object
+      required: [data, meta, error]
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/Verse'}}
+        meta: {$ref: '#/components/schemas/Meta'}
+        error: {oneOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}
+    VerseDetailEnvelope:
+      type: object
+      required: [data, meta, error]
+      properties:
+        data: {$ref: '#/components/schemas/VerseDetail'}
+        meta: {$ref: '#/components/schemas/Meta'}
+        error: {oneOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}
+    PopularVerseListEnvelope:
+      type: object
+      required: [data, meta, error]
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/PopularVerse'}}
+        meta: {$ref: '#/components/schemas/Meta'}
+        error: {oneOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}
+    GlossaryTermListEnvelope:
+      type: object
+      required: [data, meta, error]
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/GlossaryTerm'}}
+        meta: {$ref: '#/components/schemas/Meta'}
+        error: {oneOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}
+    GlossaryTermEnvelope:
+      type: object
+      required: [data, meta, error]
+      properties:
+        data: {$ref: '#/components/schemas/GlossaryTerm'}
+        meta: {$ref: '#/components/schemas/Meta'}
+        error: {oneOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}
+    ThemeListEnvelope:
+      type: object
+      required: [data, meta, error]
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/Theme'}}
+        meta: {$ref: '#/components/schemas/Meta'}
+        error: {oneOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}
+    ThemeEnvelope:
+      type: object
+      required: [data, meta, error]
+      properties:
+        data: {$ref: '#/components/schemas/Theme'}
+        meta: {$ref: '#/components/schemas/Meta'}
+        error: {oneOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}
+    SourceListEnvelope:
+      type: object
+      required: [data, meta, error]
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/Source'}}
+        meta: {$ref: '#/components/schemas/Meta'}
+        error: {oneOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}
+    CorrectionListEnvelope:
+      type: object
+      required: [data, meta, error]
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/Correction'}}
+        meta: {$ref: '#/components/schemas/Meta'}
+        error: {oneOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}
   responses:
+    NotModified:
+      description: The cached representation is still current.
+      headers:
+        ETag: {schema: {type: string}}
+    RateLimited:
+      description: Request limit exceeded.
+      headers:
+        Retry-After: {schema: {type: integer}}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Envelope'}
+    getHealth:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/HealthEnvelope'}
+    getMeta:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ProjectEnvelope'}
+    listChapters:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ChapterListEnvelope'}
+    getChapter:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ChapterEnvelope'}
+    listChapterVerses:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/VerseListEnvelope'}
+    listVerses:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/VerseListEnvelope'}
+    getVerse:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/VerseDetailEnvelope'}
+    search:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/VerseListEnvelope'}
+    verseOfTheDay:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/VerseDetailEnvelope'}
+    listPopular:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/PopularVerseListEnvelope'}
+    listGlossary:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/GlossaryTermListEnvelope'}
+    getTerm:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/GlossaryTermEnvelope'}
+    listThemes:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ThemeListEnvelope'}
+    getTheme:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ThemeEnvelope'}
+    listSources:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/SourceListEnvelope'}
+    listCorrections:
+      description: Success
+      headers:
+        ETag: {schema: {type: string}}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/CorrectionListEnvelope'}
     Ok:    {description: Success, headers: {ETag: {schema: {type: string}}, RateLimit-Remaining: {$ref: '#/components/headers/RateLimit'}}, content: {application/json: {schema: {$ref: '#/components/schemas/Envelope'}}}}
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Envelope'}}}}

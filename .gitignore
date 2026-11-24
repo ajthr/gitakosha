@@ -6,3 +6,4 @@ node_modules/
 build/
 dist/
 *.sqlite3
+/packages/api-client/generated/

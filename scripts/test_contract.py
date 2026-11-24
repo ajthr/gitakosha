@@ -11,7 +11,9 @@ class ContractTest(unittest.TestCase):
         api = yaml.safe_load(source)
         ids = []
         for route, methods in api["paths"].items():
-            self.assertTrue(route.startswith(("/v1/", "/admin/v1/")))
+            self.assertTrue(
+                route == "/healthz" or route.startswith(("/v1/", "/admin/v1/"))
+            )
             for method in methods.values():
                 ids.append(method["operationId"])
         self.assertEqual(len(set(ids)), len(ids))
