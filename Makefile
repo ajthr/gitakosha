@@ -1,4 +1,4 @@
-.PHONY: setup test api-dev api-db codegen codegen-typescript codegen-kotlin
+.PHONY: setup test api-dev api-db api-test codegen codegen-typescript codegen-kotlin
 OPENAPI_GENERATOR_JAR ?= .dev/api-tools/openapi-generator-cli-7.14.0.jar
 
 setup:
@@ -15,6 +15,9 @@ api-db:
 
 api-dev:
 	python -m uvicorn main:create_app --factory --app-dir apps/api --port 8000 --reload
+
+api-test:
+	python -m unittest discover -s scripts -p "test_api.py" -v
 
 codegen: codegen-typescript codegen-kotlin
 
