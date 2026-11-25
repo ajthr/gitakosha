@@ -4,3 +4,4 @@ Alembic>=1.16,<2
 psycopg[binary]>=3,<4
 fastapi>=0.115,<1
 uvicorn>=0.34,<1
+a2wsgi>=1.10,<2

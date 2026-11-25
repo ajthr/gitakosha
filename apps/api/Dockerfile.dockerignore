@@ -1,0 +1,9 @@
+**
+!apps/
+!apps/api/
+!apps/api/**
+apps/api/**/__pycache__/
+!alembic.ini
+!requirements.txt
+!data/
+!data/gita.json
