@@ -6,6 +6,8 @@ Use Python 3.12, GNU Make and pnpm 10.12.1. Run `make setup` to install workspac
 
 The public API serves the 700-verse snapshot from PostgreSQL or SQLite. See the [API guide](docs/API.md) for local setup, client generation and deployment.
 
+Start the development API and PostgreSQL with `docker compose -f docker-compose.dev.yml up --build --wait`.
+
 Code uses the MIT license. See data/LICENSE for content rights.
 
 ## Data import

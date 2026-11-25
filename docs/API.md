@@ -1,5 +1,25 @@
 # Gitakosha public API
 
+## Local development with Docker
+
+From the repository root, start the API and PostgreSQL 16 with Docker Compose.
+
+```sh
+docker compose -f docker-compose.dev.yml up --build --wait
+```
+
+The API waits for PostgreSQL, applies migrations and seeds the 700-verse snapshot before it starts. Uvicorn reloads changes under `apps/api`. The API is available at `http://127.0.0.1:8000`. Set `API_PORT` to use a different host port. PostgreSQL has no host port and retains its data in a named volume.
+
+```sh
+docker compose -f docker-compose.dev.yml logs -f api
+docker compose -f docker-compose.dev.yml exec db psql -U gitakosha -d gitakosha
+docker compose -f docker-compose.dev.yml down
+```
+
+To apply new migration files during development, restart the API with `docker compose -f docker-compose.dev.yml restart api`. Use `up --build` after changing Python dependencies.
+
+## Local development with Python
+
 Use Python 3.12. Install the development requirements from the repository root.
 
 ```sh
@@ -17,7 +37,7 @@ Invoke-RestMethod http://127.0.0.1:8000/healthz
 Invoke-RestMethod http://127.0.0.1:8000/v1/verses/13.1
 ```
 
-`make api-db` applies Alembic migrations and imports release 1 in a single seed transaction. Re-running it preserves a database that already has a release. For PostgreSQL, use a `postgresql+psycopg://` URL and enable the `unaccent` and `pg_trgm` extensions through the migration role.
+`make api-db` applies Alembic migrations, then imports release 1 in a single seed transaction. Re-running it preserves a database that already has a release. For PostgreSQL, use a `postgresql+psycopg://` URL and enable the `unaccent` and `pg_trgm` extensions through the migration role.
 
 Set `CORS_ORIGINS` to a comma-separated list of browser origins. Official browser analytics use an allowed origin, the client ID and the client version. Android requests identify themselves with `X-Client-Id: gita-android` and remain in the anonymous rate tier until attestation is integrated. Configure `LOG_IP_SECRET` in the host secret store for stable daily log pseudonyms across process restarts. Limits apply per process and reset every minute. Provision any shared ingress limit and log retention through the host.
 
@@ -27,11 +47,30 @@ Read endpoints return `data`, `meta` and `error`. List cursors are opaque to cli
 
 Run `make test` for data validation and the public API suite on SQLite. To run the same API suite against PostgreSQL, set `TEST_POSTGRES_URL` to a PostgreSQL 16 server with a test role that can create and drop databases, then run `make api-test`. The suite creates its own temporary database.
 
+For a Docker-only run, use the test Compose file. It runs the public API suite on both SQLite and PostgreSQL 16 and validates the dataset. The PostgreSQL service uses temporary storage and publishes no ports.
+
+```sh
+docker compose -f docker-compose.test.yml up --build --exit-code-from tests
+docker compose -f docker-compose.test.yml down
+```
+
 Run `make codegen` with Node.js, Java 17 or newer, and the [OpenAPI Generator 7.14.0 JAR](https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/7.14.0/). Set the Make variable `OPENAPI_GENERATOR_JAR` to the downloaded file. TypeScript output goes to `packages/api-client/generated/` and Kotlin output goes to `apps/android/build/generated/openapi/`.
 
 ## Deployment
 
 Build the Docker image from the repository root with `docker build -f apps/api/Dockerfile -t gitakosha-api .`. The container listens on port 8000. On the target database, run `python -m alembic upgrade head` followed by `python apps/api/seed.py` before routing traffic. Check `/healthz` and confirm `/v1/meta` reports 700 verses and the expected data version. Set the stable API hostname through the hosting provider.
+
+### Docker Compose with an external database
+
+Copy `.env.example` to `.env`, or provide the equivalent shell environment. Set `DATABASE_URL` to the external PostgreSQL connection URL, using `postgresql+psycopg://` and the provider's TLS settings. Set `CORS_ORIGINS` to the deployed browser origins and supply a private `LOG_IP_SECRET`. Keep the database credentials outside Git.
+
+```sh
+docker compose build api
+docker compose run --rm --no-deps api /bin/sh -ec "python -m alembic upgrade head && python apps/api/seed.py"
+docker compose up -d --wait
+```
+
+The database must be reachable from the container. For a separate migration role, run the one-off command with its connection URL and give the long-running service its runtime connection URL. The default listener is `127.0.0.1:8000`. Set `API_BIND_ADDRESS` and `API_PORT` for your host, and terminate public HTTPS at the hosting provider or an existing reverse proxy.
 
 ### Railway
 

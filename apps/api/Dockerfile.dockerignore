@@ -5,5 +5,12 @@
 apps/api/**/__pycache__/
 !alembic.ini
 !requirements.txt
+!requirements-dev.txt
 !data/
 !data/gita.json
+!contracts/
+!contracts/openapi.yaml
+!scripts/
+!scripts/test_api.py
+!scripts/validate_data.py
+!scripts/reading_variants.json

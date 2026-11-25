@@ -1,0 +1,22 @@
+name: gitakosha
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the external PostgreSQL connection URL}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      LOG_IP_SECRET: ${LOG_IP_SECRET:-}
+      OFFICIAL_RATE_LIMIT: ${OFFICIAL_RATE_LIMIT:-600}
+      ANONYMOUS_RATE_LIMIT: ${ANONYMOUS_RATE_LIMIT:-30}
+    ports:
+      - "${API_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 4
+    restart: unless-stopped

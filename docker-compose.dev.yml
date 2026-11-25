@@ -1,0 +1,51 @@
+name: gitakosha-dev
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: gitakosha
+      POSTGRES_USER: gitakosha
+      # The local development database is available only on the Compose network.
+      POSTGRES_PASSWORD: gitakosha_dev
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "gitakosha", "-d", "gitakosha"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://gitakosha:gitakosha_dev@db:5432/gitakosha
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      LOG_IP_SECRET: ${LOG_IP_SECRET:-}
+      OFFICIAL_RATE_LIMIT: ${OFFICIAL_RATE_LIMIT:-600}
+      ANONYMOUS_RATE_LIMIT: ${ANONYMOUS_RATE_LIMIT:-30}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - ./apps/api:/srv/gitakosha/apps/api:ro
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        python -m alembic upgrade head
+        python apps/api/seed.py
+        exec python -m uvicorn main:create_app --factory --app-dir apps/api --host 0.0.0.0 --port 8000 --reload --reload-dir apps/api
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3).close()"]
+      interval: 5s
+      timeout: 5s
+      start_period: 15s
+      retries: 6
+
+volumes:
+  postgres-data:

@@ -9,6 +9,7 @@ on:
       - 'Makefile'
       - 'requirements*.txt'
       - 'alembic.ini'
+      - 'docker-compose*.yml'
       - '.github/workflows/api.yml'
       - 'data/**'
       - 'db/**'
@@ -27,29 +28,13 @@ jobs:
       - run: mypy --explicit-package-bases apps/api scripts/test_api.py
       - run: make test
 
-  postgres:
+  compose-test:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      TEST_POSTGRES_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pip install -r requirements-dev.txt
-      - run: make api-test
+      - run: docker compose -f docker-compose.test.yml up --build --exit-code-from tests
+      - if: always()
+        run: docker compose -f docker-compose.test.yml down
 
   contract:
     runs-on: ubuntu-latest
