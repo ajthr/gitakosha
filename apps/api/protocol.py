@@ -1,3 +1,4 @@
+from hashlib import sha256
 from typing import Any
 
 from fastapi import Request
@@ -40,4 +41,19 @@ def reply(
             headers=headers,
         )
     payload = jsonable_encoder(data)
+    if request.method == "GET" and request.url.path.startswith("/v1/"):
+        # Use a weak validator because request IDs differ across equivalent responses.
+        representation = JSONResponse({"data": payload, "meta": stable_meta}).body
+        tag = f'"{sha256(representation).hexdigest()}"'
+        headers = {
+            "ETag": f"W/{tag}",
+            "Cache-Control": "private, no-cache",
+            "Vary": "X-Client-Id, X-Client-Version, X-API-Key, Origin",
+        }
+        candidates = {
+            item.strip().removeprefix("W/")
+            for item in request.headers.get("If-None-Match", "").split(",")
+        }
+        if tag in candidates or "*" in candidates:
+            return Response(status_code=304, headers=headers)
     return JSONResponse({"data": payload, "meta": meta, "error": None}, headers=headers)
