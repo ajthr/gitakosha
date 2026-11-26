@@ -6,11 +6,13 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from hashlib import sha256
+from pathlib import Path
 from secrets import randbits, token_bytes
 from threading import Lock
 from uuid import uuid4
 
 import sqlalchemy as sa
+import yaml
 from content import router
 from database import connect
 from fastapi import FastAPI, Request
@@ -22,11 +24,41 @@ from protocol import ApiError, reply
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
+from starlette.responses import HTMLResponse, JSONResponse
 
 logger = logging.getLogger(__name__)
 clients = metadata.tables["api_clients"]
 releases = metadata.tables["data_releases"]
 logs = metadata.tables["request_logs"]
+CONTRACT_PATH = Path(__file__).resolve().parents[2] / "contracts" / "openapi.yaml"
+SCALAR_HTML = """<!doctype html>
+<html>
+  <head>
+    <title>Gitakosha API reference</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <script
+      id="api-reference"
+      data-url="/openapi.json"
+      data-configuration='{"theme":"purple","hideDownloadButton":false}'>
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+  </body>
+</html>"""
+
+
+def load_contract() -> dict[str, object]:
+    """Load the versioned OpenAPI contract used by the documentation routes."""
+    try:
+        with CONTRACT_PATH.open(encoding="utf8") as source:
+            contract = yaml.safe_load(source)
+    except (OSError, yaml.YAMLError) as exc:
+        raise RuntimeError(f"Unable to load OpenAPI contract: {CONTRACT_PATH}") from exc
+    if not isinstance(contract, dict) or contract.get("openapi") != "3.1.0":
+        raise RuntimeError(f"Invalid OpenAPI contract: {CONTRACT_PATH}")
+    return contract
 
 
 @dataclass(frozen=True)
@@ -252,6 +284,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except SQLAlchemyError as exc:
             raise ApiError(503, "UNAVAILABLE", "Database unavailable") from exc
         return reply(request, {"status": "ok"})
+
+    @app.get("/openapi.json", include_in_schema=False, response_class=JSONResponse)
+    def openapi_contract() -> dict[str, object]:
+        return load_contract()
+
+    @app.get("/docs", include_in_schema=False, response_class=HTMLResponse)
+    def scalar_docs() -> str:
+        return SCALAR_HTML
 
     app.include_router(router)
     app.add_middleware(

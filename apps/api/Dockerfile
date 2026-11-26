@@ -4,6 +4,7 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY apps/api apps/api
+COPY contracts/openapi.yaml contracts/
 COPY alembic.ini .
 COPY data/gita.json data/
 RUN useradd --create-home gitakosha && chown -R gitakosha:gitakosha /srv/gitakosha
@@ -11,7 +12,6 @@ RUN useradd --create-home gitakosha && chown -R gitakosha:gitakosha /srv/gitakos
 FROM base AS test
 COPY requirements-dev.txt .
 RUN pip install --no-cache-dir -r requirements-dev.txt
-COPY contracts/openapi.yaml contracts/
 COPY scripts scripts/
 USER gitakosha
 

@@ -113,6 +113,20 @@ class ApiTest(unittest.TestCase):
                     validator.validate(response.json())
                     self.assertIsNone(response.json()["error"])
 
+    def test_scalar_docs_use_versioned_contract(self) -> None:
+        docs = self.http.get("/docs")
+        self.assertEqual(docs.status_code, 200)
+        self.assertIn("api-reference", docs.text)
+        self.assertIn('data-url="/openapi.json"', docs.text)
+
+        contract = self.http.get("/openapi.json")
+        self.assertEqual(contract.status_code, 200)
+        self.assertEqual(contract.json()["openapi"], "3.1.0")
+        self.assertEqual(
+            set(contract.json()["paths"]),
+            set(yaml.safe_load(Path("contracts/openapi.yaml").read_text())["paths"]),
+        )
+
     def test_prelude_pagination_and_errors(self) -> None:
         verse = self.http.get(
             "/v1/verses/13.1?include=translations,words,xrefs"
