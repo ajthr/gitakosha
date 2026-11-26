@@ -122,6 +122,7 @@ class ApiTest(unittest.TestCase):
         contract = self.http.get("/openapi.json")
         self.assertEqual(contract.status_code, 200)
         self.assertEqual(contract.json()["openapi"], "3.1.0")
+        self.assertEqual(contract.json()["servers"], [{"url": "/"}])
         self.assertEqual(
             set(contract.json()["paths"]),
             set(yaml.safe_load(Path("contracts/openapi.yaml").read_text())["paths"]),

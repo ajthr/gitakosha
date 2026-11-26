@@ -1,6 +1,7 @@
 name: api
 on:
   push:
+    branches-ignore: [main]
     paths: &paths
       - 'apps/api/**'
       - 'packages/**'
@@ -11,10 +12,12 @@ on:
       - 'alembic.ini'
       - 'docker-compose*.yml'
       - '.github/workflows/api.yml'
+      - '.github/workflows/deploy-api.yml'
       - 'data/**'
       - 'db/**'
   pull_request:
     paths: *paths
+  workflow_call:
 jobs:
   check:
     runs-on: ubuntu-latest

@@ -72,6 +72,31 @@ docker compose up -d --wait
 
 The database must be reachable from the container. For a separate migration role, run the one-off command with its connection URL and give the long-running service its runtime connection URL. The default listener is `127.0.0.1:8000`. Set `API_BIND_ADDRESS` and `API_PORT` for your host, and terminate public HTTPS at the hosting provider or an existing reverse proxy.
 
+### Render with Neon
+
+Link the Render web service to the GitHub repository and choose `main`. Disable Render Auto-Deploy because the [GitHub deployment workflow](../.github/workflows/deploy-api.yml) triggers deployments after validation. Leave Render's Root Directory blank so the build can access the root requirements, OpenAPI contract and snapshot.
+
+| Setting | Docker runtime | Python runtime |
+| --- | --- | --- |
+| Dockerfile Path | `apps/api/Dockerfile` | |
+| Build Command | Dockerfile default | `pip install -r requirements.txt` |
+| Start Command | Dockerfile default | `uvicorn main:create_app --factory --app-dir apps/api --host 0.0.0.0 --port $PORT` |
+| Runtime environment | `PORT=8000` | `PYTHON_VERSION=3.12.12` |
+
+Set the health check path to `/healthz`. In Render's Environment settings, set `DATABASE_URL` to the Neon runtime role's pooled connection URL. Use the `postgresql+psycopg://` dialect and preserve Neon's TLS parameters. Set `CORS_ORIGINS` to the deployed browser origins and `LOG_IP_SECRET` to a private random value. [Render FastAPI setup](https://render.com/docs/deploy-fastapi), [Render Docker setup](https://render.com/docs/docker), [Neon connection pooling](https://neon.com/docs/connect/connection-pooling).
+
+Add these settings under **Settings → Environments → production** on GitHub. Use repository Actions secrets and variables if environment configuration is unavailable on your plan.
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `MIGRATION_DATABASE_URL` | Required secret | The direct TLS connection URL for the PostgreSQL migration role, using the psycopg dialect. |
+| `RENDER_DEPLOY_HOOK_URL` | Required secret | The HTTPS Deploy Hook URL from the Render service settings. |
+| `RENDER_API_KEY` | Optional secret | A Render API key with read access to deployments. Pair it with `RENDER_SERVICE_ID`. |
+| `RENDER_SERVICE_ID` | Optional variable | The Render `srv-…` ID. Pair it with `RENDER_API_KEY`. |
+| `API_BASE_URL` | Optional variable | Public HTTPS service URL, for smoke tests after the Render API confirms the deployment is live. |
+
+Push or merge to `main`, or run **Deploy API** manually from `main` after the workflow is on the default branch. It reuses the API checks, migrates and seeds PostgreSQL, then requests a deploy for the exact tested commit. Render Free requires the migration to run outside the service's pre-deploy command. With the two optional Render settings, the workflow waits for that commit to go live. Add `API_BASE_URL` to check health and the 700-verse count automatically. With only the deploy hook, check rollout in the Render dashboard after the workflow reports acceptance. [Render deployment and pre-deploy behavior](https://render.com/docs/deploys), [deploy hook responses](https://render.com/docs/deploy-hooks).
+
 ### Railway
 
 Set `RAILWAY_DOCKERFILE_PATH=apps/api/Dockerfile` and `PORT=8000`. Attach PostgreSQL and set `DATABASE_URL` with the psycopg dialect. Configure the migration and seed commands as a single pre-deploy step and use `/healthz` for the health check. [Dockerfile configuration](https://docs.railway.com/builds/dockerfiles), [pre-deploy commands](https://docs.railway.com/deployments/pre-deploy-command).

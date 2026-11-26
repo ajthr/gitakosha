@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info: {title: Bhagavad Gita API, version: 1.0.0, description: "Open, read-only content API. Data is open-licensed; see /v1/meta."}
-servers: [{url: https://api.example.org}]
+servers: [{url: /}]
 tags: [{name: Content}, {name: Admin, description: Authenticated; not for public clients}]
 security: [{}, {ApiKey: []}]          # anonymous allowed (lowest limits); key raises limits
 paths:

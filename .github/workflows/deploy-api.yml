@@ -1,0 +1,182 @@
+name: Deploy API
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/api.yml
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    concurrency:
+      group: gitakosha-production-api
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that this is still the tip of main
+        id: branch
+        run: |
+          tip=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$tip" == "$GITHUB_SHA" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'A newer commit is on main. Skipping this deployment.'
+          fi
+
+      - name: Validate deployment configuration
+        if: steps.branch.outputs.current == 'true'
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          : "${MIGRATION_DATABASE_URL:?Set the MIGRATION_DATABASE_URL Actions secret}"
+          : "${RENDER_DEPLOY_HOOK_URL:?Set the RENDER_DEPLOY_HOOK_URL Actions secret}"
+          if [[ "$MIGRATION_DATABASE_URL" != postgresql+psycopg://* ]]; then
+            echo "::error::MIGRATION_DATABASE_URL must use the postgresql+psycopg dialect."
+            exit 1
+          fi
+          if [[ "$RENDER_DEPLOY_HOOK_URL" != https://api.render.com/deploy/* ]]; then
+            echo "::error::RENDER_DEPLOY_HOOK_URL must be the HTTPS hook from Render."
+            exit 1
+          fi
+          if [[ ( -n "$RENDER_API_KEY" && -z "$RENDER_SERVICE_ID" ) || ( -z "$RENDER_API_KEY" && -n "$RENDER_SERVICE_ID" ) ]]; then
+            echo "::error::Set both RENDER_API_KEY and RENDER_SERVICE_ID to verify the deployment."
+            exit 1
+          fi
+          if [[ -n "$API_BASE_URL" && "$API_BASE_URL" != https://* ]]; then
+            echo "::error::API_BASE_URL must be the public HTTPS API URL."
+            exit 1
+          fi
+          if [[ -n "$API_BASE_URL" && -z "$RENDER_API_KEY" ]]; then
+            echo "::notice::Smoke tests require RENDER_API_KEY and RENDER_SERVICE_ID to confirm the deployed commit."
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.branch.outputs.current == 'true'
+        with:
+          python-version: '3.12'
+
+      - name: Install migration dependencies
+        if: steps.branch.outputs.current == 'true'
+        run: python -m pip install -r requirements.txt
+
+      - name: Migrate and seed PostgreSQL
+        if: steps.branch.outputs.current == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+        run: make api-db
+
+      - name: Request Render deployment
+        if: steps.branch.outputs.current == 'true'
+        id: trigger
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          tip=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$tip" != "$GITHUB_SHA" ]]; then
+            echo 'A newer commit is on main. Skipping this deployment.'
+            exit 0
+          fi
+
+          requested_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          result="$RUNNER_TEMP/render-deploy.json"
+          status=$(curl --silent --show-error --max-time 30 --request POST \
+            --url "$RENDER_DEPLOY_HOOK_URL" --url-query "ref=$GITHUB_SHA" \
+            --output "$result" --write-out '%{http_code}')
+
+          case "$status" in
+            200) deploy_id=$(jq -er '.deploy.id | select(test("^dep-[a-z0-9]+$"))' "$result") ;;
+            202)
+              deploy_id=''
+              echo "Render queued the deployment behind an active deploy."
+              ;;
+            *)
+              echo "::error::Render rejected the deployment (HTTP $status)."
+              exit 1
+              ;;
+          esac
+          {
+            echo 'accepted=true'
+            echo "deploy_id=$deploy_id"
+            echo "requested_at=$requested_at"
+          } >> "$GITHUB_OUTPUT"
+          echo "Render accepted the deployment of $GITHUB_SHA."
+
+      - name: Wait for the requested commit and smoke-test the API
+        if: steps.trigger.outputs.accepted == 'true'
+        env:
+          DEPLOY_ID: ${{ steps.trigger.outputs.deploy_id }}
+          REQUESTED_AT: ${{ steps.trigger.outputs.requested_at }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          if [[ -z "$RENDER_API_KEY" ]]; then
+            echo "::notice::Render accepted the request. Follow rollout in the Render dashboard. This workflow did not verify that the commit is live."
+            exit 0
+          fi
+
+          deploys="https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys"
+          render_get() {
+            curl --fail --silent --show-error --retry 2 --retry-connrefused \
+              --max-time 20 --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header 'Accept: application/json' "$@"
+          }
+
+          live=false
+          for ((attempt=1; attempt<=60; attempt++)); do
+            if [[ -z "$DEPLOY_ID" ]]; then
+              recent=$(render_get --url "$deploys" --url-query "createdAfter=$REQUESTED_AT")
+              DEPLOY_ID=$(jq -r --arg sha "$GITHUB_SHA" \
+                'first(.[] | .deploy | select(.commit.id == $sha and .trigger == "deploy_hook") | .id) // empty' \
+                <<< "$recent")
+            fi
+            if [[ -n "$DEPLOY_ID" ]]; then
+              deployment=$(render_get --url "$deploys/$DEPLOY_ID")
+              jq -e --arg sha "$GITHUB_SHA" '.commit.id == $sha' <<< "$deployment" >/dev/null
+              status=$(jq -er '.status' <<< "$deployment")
+              case "$status" in
+                live)
+                  live=true
+                  break
+                  ;;
+                build_failed|pre_deploy_failed|update_failed|canceled|deactivated)
+                  echo "::error::Render deployment $DEPLOY_ID ended with status $status."
+                  exit 1
+                  ;;
+              esac
+            fi
+            sleep 15
+          done
+          if [[ "$live" != true ]]; then
+            echo "::error::The requested Render deployment did not become live within the polling window."
+            exit 1
+          fi
+
+          echo "Verified that $GITHUB_SHA is live on Render."
+          if [[ -n "$API_BASE_URL" ]]; then
+            base="${API_BASE_URL%/}"
+            curl --fail --silent --show-error --retry 3 --max-time 30 "$base/healthz" \
+              | jq -e '.data.status == "ok" and .error == null' >/dev/null
+            curl --fail --silent --show-error --retry 3 --max-time 30 "$base/v1/meta" \
+              | jq -e '.data.verseCount == 700 and .error == null' >/dev/null
+            echo "API is healthy and serves 700 verses."
+          fi
