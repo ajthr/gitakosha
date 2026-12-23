@@ -1,1 +1,12 @@
-{"name":"api-client","private":true,"type":"module"}
+{
+  "name": "api-client",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "generate": "openapi-typescript ../../contracts/openapi.yaml -o generated/schema.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.10.1"
+  }
+}

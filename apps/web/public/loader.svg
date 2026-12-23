@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Loading Gitakosha" xmlns:c2pa="http://c2pa.org/manifest">
+  <title>Loading Gitakosha</title>
+  <style>
+    @media (prefers-reduced-motion: reduce) { .turn { display: none } }
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b9771f"/>
+      <stop offset="1" stop-color="#7a4509"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)"/>
+  <path d="M64 18c8 10 8 24 0 36-8-12-8-26 0-36z" fill="#fff6e6"/>
+  <path d="M64 54C48 52 38 42 38 30c14 2 24 12 26 24z" fill="#fff6e6" fill-opacity=".82"/>
+  <path d="M64 54c16-2 26-12 26-24-14 2-24 12-26 24z" fill="#fff6e6" fill-opacity=".82"/>
+  <path d="M64 96C52 88 36 86 20 90V62c16-4 32-2 44 6z" fill="#faf3e6"/>
+  <path d="M64 96c12-8 28-10 44-6V62c-16-4-32-2-44 6z" fill="#f0e3cb"/>
+  <path d="M64 68v28" stroke="#9a5b13" stroke-width="2" stroke-linecap="round"/>
+  <path d="M30 70c10-2 22-1 30 4M30 78c10-2 22-1 30 4M98 70c-10-2-22-1-30 4M98 78c-10-2-22-1-30 4" stroke="#9a5b13" stroke-opacity=".35" stroke-width="2" stroke-linecap="round" fill="none"/>
+  <g class="turn">
+    <g opacity="0">
+      <animate attributeName="opacity" dur="1.8s" begin="0.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.5556" values="1;0"/>
+      <path d="M64 96C76 88 92 86 108 90L108 62C92 58 76 60 64 68Z" fill="#f0e3cb" stroke="#9a5b13" stroke-opacity=".3" stroke-width=".75" stroke-linejoin="round">
+        <animate attributeName="d" dur="1.8s" begin="0.0s" repeatCount="indefinite" keyTimes="0.0000;0.1667;0.2778;0.3889;0.5556;1" values="M64 96C76 88 92 86 108 90L108 62C92 58 76 60 64 68Z;M64 96C73 84 86 76 100 76L100 47C86 47 73 55 64 68Z;M64 96C64.5 84 65 72 66 66L66 37C65 43 64.5 55 64 68Z;M64 96C55 84 42 76 28 76L28 47C42 47 55 55 64 68Z;M64 96C52 88 36 86 20 90L20 62C36 58 52 60 64 68Z;M64 96C52 88 36 86 20 90L20 62C36 58 52 60 64 68Z"/>
+        <animate attributeName="fill" dur="1.8s" begin="0.0s" repeatCount="indefinite" keyTimes="0.0000;0.1667;0.2778;0.3889;0.5556;1" values="#f0e3cb;#f7ecd8;#dcc9a6;#fff8ec;#faf3e6;#faf3e6"/>
+      </path>
+      <path d="M68 74C76 69 88 68 98 70M68 82C76 77 88 76 98 78" fill="none" stroke="#9a5b13" stroke-opacity=".35" stroke-width="2" stroke-linecap="round">
+        <animate attributeName="d" dur="1.8s" begin="0.0s" repeatCount="indefinite" keyTimes="0.0000;0.1667;0.2778;0.3889;0.5556;1" values="M68 74C76 69 88 68 98 70M68 82C76 77 88 76 98 78;M67 73C73 64 83 58 93 57M67 81C73 72 83 66 93 65;M64.4 72C64.6 63 65 55 65.4 47M64.4 80C64.6 71 65 63 65.4 55;M61 73C55 64 45 58 35 57M61 81C55 72 45 66 35 65;M60 74C52 69 40 68 30 70M60 82C52 77 40 76 30 78;M60 74C52 69 40 68 30 70M60 82C52 77 40 76 30 78"/>
+      </path>
+    </g>
+    <g opacity="0">
+      <animate attributeName="opacity" dur="1.8s" begin="0.6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.5556" values="1;0"/>
+      <path d="M64 96C76 88 92 86 108 90L108 62C92 58 76 60 64 68Z" fill="#f0e3cb" stroke="#9a5b13" stroke-opacity=".3" stroke-width=".75" stroke-linejoin="round">
+        <animate attributeName="d" dur="1.8s" begin="0.6s" repeatCount="indefinite" keyTimes="0.0000;0.1667;0.2778;0.3889;0.5556;1" values="M64 96C76 88 92 86 108 90L108 62C92 58 76 60 64 68Z;M64 96C73 84 86 76 100 76L100 47C86 47 73 55 64 68Z;M64 96C64.5 84 65 72 66 66L66 37C65 43 64.5 55 64 68Z;M64 96C55 84 42 76 28 76L28 47C42 47 55 55 64 68Z;M64 96C52 88 36 86 20 90L20 62C36 58 52 60 64 68Z;M64 96C52 88 36 86 20 90L20 62C36 58 52 60 64 68Z"/>
+        <animate attributeName="fill" dur="1.8s" begin="0.6s" repeatCount="indefinite" keyTimes="0.0000;0.1667;0.2778;0.3889;0.5556;1" values="#f0e3cb;#f7ecd8;#dcc9a6;#fff8ec;#faf3e6;#faf3e6"/>
+      </path>
+      <path d="M68 74C76 69 88 68 98 70M68 82C76 77 88 76 98 78" fill="none" stroke="#9a5b13" stroke-opacity=".35" stroke-width="2" stroke-linecap="round">
+        <animate attributeName="d" dur="1.8s" begin="0.6s" repeatCount="indefinite" keyTimes="0.0000;0.1667;0.2778;0.3889;0.5556;1" values="M68 74C76 69 88 68 98 70M68 82C76 77 88 76 98 78;M67 73C73 64 83 58 93 57M67 81C73 72 83 66 93 65;M64.4 72C64.6 63 65 55 65.4 47M64.4 80C64.6 71 65 63 65.4 55;M61 73C55 64 45 58 35 57M61 81C55 72 45 66 35 65;M60 74C52 69 40 68 30 70M60 82C52 77 40 76 30 78;M60 74C52 69 40 68 30 70M60 82C52 77 40 76 30 78"/>
+      </path>
+    </g>
+    <g opacity="0">
+      <animate attributeName="opacity" dur="1.8s" begin="1.2s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.5556" values="1;0"/>
+      <path d="M64 96C76 88 92 86 108 90L108 62C92 58 76 60 64 68Z" fill="#f0e3cb" stroke="#9a5b13" stroke-opacity=".3" stroke-width=".75" stroke-linejoin="round">
+        <animate attributeName="d" dur="1.8s" begin="1.2s" repeatCount="indefinite" keyTimes="0.0000;0.1667;0.2778;0.3889;0.5556;1" values="M64 96C76 88 92 86 108 90L108 62C92 58 76 60 64 68Z;M64 96C73 84 86 76 100 76L100 47C86 47 73 55 64 68Z;M64 96C64.5 84 65 72 66 66L66 37C65 43 64.5 55 64 68Z;M64 96C55 84 42 76 28 76L28 47C42 47 55 55 64 68Z;M64 96C52 88 36 86 20 90L20 62C36 58 52 60 64 68Z;M64 96C52 88 36 86 20 90L20 62C36 58 52 60 64 68Z"/>
+        <animate attributeName="fill" dur="1.8s" begin="1.2s" repeatCount="indefinite" keyTimes="0.0000;0.1667;0.2778;0.3889;0.5556;1" values="#f0e3cb;#f7ecd8;#dcc9a6;#fff8ec;#faf3e6;#faf3e6"/>
+      </path>
+      <path d="M68 74C76 69 88 68 98 70M68 82C76 77 88 76 98 78" fill="none" stroke="#9a5b13" stroke-opacity=".35" stroke-width="2" stroke-linecap="round">
+        <animate attributeName="d" dur="1.8s" begin="1.2s" repeatCount="indefinite" keyTimes="0.0000;0.1667;0.2778;0.3889;0.5556;1" values="M68 74C76 69 88 68 98 70M68 82C76 77 88 76 98 78;M67 73C73 64 83 58 93 57M67 81C73 72 83 66 93 65;M64.4 72C64.6 63 65 55 65.4 47M64.4 80C64.6 71 65 63 65.4 55;M61 73C55 64 45 58 35 57M61 81C55 72 45 66 35 65;M60 74C52 69 40 68 30 70M60 82C52 77 40 76 30 78;M60 74C52 69 40 68 30 70M60 82C52 77 40 76 30 78"/>
+      </path>
+    </g>
+  </g>
+</svg>

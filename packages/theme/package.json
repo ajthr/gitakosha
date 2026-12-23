@@ -1,1 +1,1 @@
-{"name":"theme","private":true,"type":"module"}
+{"name":"theme","private":true,"type":"module","exports":{"./tokens.css":"./tokens.css"}}
