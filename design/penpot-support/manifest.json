@@ -1,0 +1,6 @@
+{
+  "name": "Gitakosha Support and Daily Quote",
+  "description": "Adds editable support-page and daily-quote designs to the current Gitakosha file.",
+  "code": "/plugin.js",
+  "permissions": ["content:read", "content:write"]
+}
