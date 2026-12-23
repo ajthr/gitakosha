@@ -8,6 +8,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.gitakosha.android.data.GitaData
 import org.gitakosha.android.data.GitaRepository
+import org.gitakosha.android.data.ReadingPreferences
+import org.gitakosha.android.data.ReadingPreferencesStore
 import org.gitakosha.android.data.loadBundledData
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -33,7 +35,8 @@ class GitakoshaViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(): GitakoshaViewModel = GitakoshaViewModel(FakeRepository(data))
+    private fun viewModel(preferences: FakeReadingPreferences = FakeReadingPreferences()): GitakoshaViewModel =
+        GitakoshaViewModel(FakeRepository(data), preferences)
 
     @Test
     fun load_populatesBundledEditionAndFirstVerse() = runTest(testDispatcher) {
@@ -49,7 +52,10 @@ class GitakoshaViewModelTest {
 
     @Test
     fun loadFailure_exposesRetryableError() = runTest(testDispatcher) {
-        val vm = GitakoshaViewModel(FakeRepository(error = IllegalStateException("broken asset")))
+        val vm = GitakoshaViewModel(
+            FakeRepository(error = IllegalStateException("broken asset")),
+            FakeReadingPreferences(),
+        )
         val state = vm.uiState.value
         assertFalse(state.loading)
         assertFalse(state.error.isNullOrBlank())
@@ -142,6 +148,31 @@ class GitakoshaViewModelTest {
     }
 
     @Test
+    fun readingPreferences_surviveRecreationAndClearRestoresDefaultScale() = runTest(testDispatcher) {
+        val preferences = FakeReadingPreferences()
+        val first = viewModel(preferences)
+        assertNull(first.uiState.value.darkTheme)
+        first.setDarkTheme(true)
+        first.increaseReadingScale()
+
+        val reopened = viewModel(preferences)
+        assertEquals(true, reopened.uiState.value.darkTheme)
+        assertEquals(1.15f, reopened.uiState.value.readingScale)
+        reopened.clearFilters()
+        reopened.setDarkTheme(false)
+
+        val reset = viewModel(preferences)
+        assertEquals(false, reset.uiState.value.darkTheme)
+        assertEquals(1f, reset.uiState.value.readingScale)
+    }
+
+    @Test
+    fun invalidStoredReadingScale_usesDefaultSize() = runTest(testDispatcher) {
+        val preferences = FakeReadingPreferences(ReadingPreferences(readingScaleIndex = 99))
+        assertEquals(1f, viewModel(preferences).uiState.value.readingScale)
+    }
+
+    @Test
     fun searchAndGlossaryAndThemeState() = runTest(testDispatcher) {
         val vm = viewModel()
         vm.openSearch()
@@ -171,6 +202,16 @@ class GitakoshaViewModelTest {
         override suspend fun load(): GitaData {
             error?.let { throw it }
             return requireNotNull(data)
+        }
+    }
+
+    private class FakeReadingPreferences(
+        private var value: ReadingPreferences = ReadingPreferences(),
+    ) : ReadingPreferencesStore {
+        override fun read(): ReadingPreferences = value
+
+        override fun save(preferences: ReadingPreferences) {
+            value = preferences
         }
     }
 }

@@ -8,9 +8,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.gitakosha.android.data.DEFAULT_READING_SCALE_INDEX
 import org.gitakosha.android.data.GitaData
 import org.gitakosha.android.data.GitaRepository
 import org.gitakosha.android.data.GitaVerse
+import org.gitakosha.android.data.ReadingPreferences
+import org.gitakosha.android.data.ReadingPreferencesStore
 
 enum class AppTab { VERSES, CHAPTERS, GLOSSARY, POPULAR, ABOUT }
 
@@ -25,7 +28,7 @@ data class GitakoshaUiState(
     val tab: AppTab = AppTab.VERSES,
     val verseId: String = "BG-01-001",
     val darkTheme: Boolean? = null,
-    val readingScaleIndex: Int = 1,
+    val readingScaleIndex: Int = DEFAULT_READING_SCALE_INDEX,
     val drawerOpen: Boolean = false,
     val searchOpen: Boolean = false,
     val filterSheetOpen: Boolean = false,
@@ -45,8 +48,15 @@ data class GitakoshaUiState(
 
 class GitakoshaViewModel(
     private val repository: GitaRepository,
+    private val preferences: ReadingPreferencesStore,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(GitakoshaUiState())
+    private val _uiState = MutableStateFlow(preferences.read().let { saved ->
+        GitakoshaUiState(
+            darkTheme = saved.darkTheme,
+            readingScaleIndex = saved.readingScaleIndex.takeIf { it in ReadingScales.indices }
+                ?: DEFAULT_READING_SCALE_INDEX,
+        )
+    })
     val uiState: StateFlow<GitakoshaUiState> = _uiState.asStateFlow()
 
     init {
@@ -180,12 +190,14 @@ class GitakoshaViewModel(
     }
 
     fun clearFilters() {
-        _uiState.value = _uiState.value.copy(
-            browseChapter = _uiState.value.chapter,
+        val state = _uiState.value
+        val cleared = state.copy(
+            browseChapter = state.chapter,
             browseSpeaker = null,
             browseScopeAll = false,
-            readingScaleIndex = 1,
+            readingScaleIndex = DEFAULT_READING_SCALE_INDEX,
         )
+        updateReadingPreferences(cleared)
     }
 
     fun setBrowseChapter(chapter: Int) {
@@ -204,23 +216,27 @@ class GitakoshaViewModel(
     }
 
     fun setDarkTheme(dark: Boolean) {
-        _uiState.value = _uiState.value.copy(darkTheme = dark)
+        updateReadingPreferences(_uiState.value.copy(darkTheme = dark))
     }
 
     fun increaseReadingScale() {
-        val index = (_uiState.value.readingScaleIndex + 1).coerceAtMost(ReadingScales.lastIndex)
-        _uiState.value = _uiState.value.copy(readingScaleIndex = index)
+        setReadingScaleIndex(_uiState.value.readingScaleIndex + 1)
     }
 
     fun decreaseReadingScale() {
-        val index = (_uiState.value.readingScaleIndex - 1).coerceAtLeast(0)
-        _uiState.value = _uiState.value.copy(readingScaleIndex = index)
+        setReadingScaleIndex(_uiState.value.readingScaleIndex - 1)
     }
 
     fun setReadingScaleIndex(index: Int) {
-        _uiState.value = _uiState.value.copy(
-            readingScaleIndex = index.coerceIn(ReadingScales.indices),
-        )
+        updateReadingPreferences(_uiState.value.copy(readingScaleIndex = index.coerceIn(ReadingScales.indices)))
+    }
+
+    private fun updateReadingPreferences(next: GitakoshaUiState) {
+        val previous = _uiState.value
+        if (previous.darkTheme != next.darkTheme || previous.readingScaleIndex != next.readingScaleIndex) {
+            preferences.save(ReadingPreferences(next.darkTheme, next.readingScaleIndex))
+        }
+        _uiState.value = next
     }
 
     fun setGlossarySegment(segment: GlossarySegment) {

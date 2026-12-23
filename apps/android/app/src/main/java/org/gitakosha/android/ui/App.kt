@@ -24,12 +24,17 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.gitakosha.android.data.BundledGitaRepository
+import org.gitakosha.android.data.SharedReadingPreferencesStore
 
 class GitakoshaViewModelFactory(private val context: Context) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(GitakoshaViewModel::class.java)) {
+            val preferences = context.getSharedPreferences("reading_preferences", Context.MODE_PRIVATE)
             @Suppress("UNCHECKED_CAST")
-            return GitakoshaViewModel(BundledGitaRepository(context)) as T
+            return GitakoshaViewModel(
+                BundledGitaRepository(context),
+                SharedReadingPreferencesStore(preferences),
+            ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }
