@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,19 +36,33 @@ class GitakoshaViewModelFactory(private val context: Context) : ViewModelProvide
 }
 
 @Composable
-fun GitakoshaApp() {
+fun GitakoshaApp(
+    requestedVerseId: String?,
+    onVerseRequestHandled: () -> Unit,
+) {
     val context = LocalContext.current
     val factory = remember(context) { GitakoshaViewModelFactory(context.applicationContext) }
     val viewModel: GitakoshaViewModel = viewModel(factory = factory)
-    GitakoshaApp(viewModel)
+    GitakoshaApp(viewModel, requestedVerseId, onVerseRequestHandled)
 }
 
 @Composable
-fun GitakoshaApp(viewModel: GitakoshaViewModel) {
+fun GitakoshaApp(
+    viewModel: GitakoshaViewModel,
+    requestedVerseId: String? = null,
+    onVerseRequestHandled: () -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val systemDark = isSystemInDarkTheme()
     val dark = state.darkTheme ?: systemDark
     val palette = if (dark) DarkGitaPalette else LightGitaPalette
+
+    LaunchedEffect(requestedVerseId, state.data) {
+        if (requestedVerseId != null && state.data != null) {
+            viewModel.openVerse(requestedVerseId)
+            onVerseRequestHandled()
+        }
+    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {

@@ -1,0 +1,9 @@
+<resources>
+    <color name="daily_quote_surface">#201D19</color>
+    <color name="daily_quote_ink">#F0EADF</color>
+    <color name="daily_quote_muted">#C2B9AA</color>
+    <color name="daily_quote_border">#3A342B</color>
+    <color name="daily_quote_accent">#D89B49</color>
+    <color name="daily_quote_accent_soft">#312516</color>
+    <color name="daily_quote_accent_ink">#F2C278</color>
+</resources>

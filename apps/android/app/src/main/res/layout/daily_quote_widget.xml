@@ -1,0 +1,115 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/daily_quote_widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/daily_quote_surface"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="20dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="@drawable/daily_quote_control"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:text="@string/daily_quote_brand_mark"
+            android:textColor="@color/daily_quote_accent_ink"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:fontFamily="@font/inter"
+            android:text="@string/daily_quote_title"
+            android:textAllCaps="true"
+            android:textColor="@color/daily_quote_accent_ink"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="6dp"
+        android:layout_weight="1">
+
+        <TextView
+            android:layout_width="29dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:fontFamily="@font/crimson_pro"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:text="@string/daily_quote_opening_mark"
+            android:textColor="@color/daily_quote_accent"
+            android:textSize="45sp" />
+
+        <TextView
+            android:id="@+id/daily_quote_excerpt"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginStart="29dp"
+            android:layout_marginTop="7dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/crimson_pro"
+            android:includeFontPadding="false"
+            android:lineSpacingMultiplier="1.12"
+            android:maxLines="4"
+            android:text="@string/daily_quote_preview"
+            android:textColor="@color/daily_quote_ink"
+            android:textSize="27sp" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/daily_quote_border" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/daily_quote_reference"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:fontFamily="@font/inter"
+            android:text="@string/daily_quote_preview_reference"
+            android:textColor="@color/daily_quote_muted"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/daily_quote_action"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/daily_quote_control"
+            android:contentDescription="@string/daily_quote_read_verse_description"
+            android:fontFamily="@font/inter"
+            android:gravity="center"
+            android:minWidth="124dp"
+            android:minHeight="44dp"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="8dp"
+            android:text="@string/daily_quote_read_verse"
+            android:textColor="@color/daily_quote_accent_ink"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>
