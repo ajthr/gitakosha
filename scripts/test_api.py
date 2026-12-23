@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import ExitStack
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -47,9 +48,8 @@ class ApiTest(unittest.TestCase):
         from main import Settings, create_app
         from seed import load_snapshot
 
-        cls.settings = Settings(
-            url, origins=("http://localhost:5173",), anonymous_limit=500
-        )
+        origin = os.getenv("TEST_CORS_ORIGIN", "https://reader.example.test")
+        cls.settings = Settings(url, origins=(origin,), anonymous_limit=500)
         cls.app = create_app(cls.settings)
         data = json.loads(Path("data/gita.json").read_text(encoding="utf8"))
         if not load_snapshot(cls.app.state.engine, data) or load_snapshot(
@@ -193,9 +193,29 @@ class ApiTest(unittest.TestCase):
         other = self.http.get("/v1/verses/13.1").json()["data"]
         self.assertFalse(other["has_commentary"])
 
-    def test_client_class_and_rate_limit(self) -> None:
-        from dataclasses import replace
+    def test_browser_cors_preflight(self) -> None:
+        headers = {
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "x-client-id,x-client-version",
+        }
+        origin = self.settings.origins[0]
+        allowed = self.http.options(
+            "/v1/chapters", headers={**headers, "Origin": origin}
+        )
+        self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(allowed.headers["Access-Control-Allow-Origin"], origin)
+        allowed_headers = allowed.headers["Access-Control-Allow-Headers"].lower()
+        self.assertIn("x-client-id", allowed_headers)
+        self.assertIn("x-client-version", allowed_headers)
 
+        denied = self.http.options(
+            "/v1/chapters",
+            headers={**headers, "Origin": "https://unlisted.example.test"},
+        )
+        self.assertEqual(denied.status_code, 400)
+        self.assertNotIn("Access-Control-Allow-Origin", denied.headers)
+
+    def test_client_class_and_rate_limit(self) -> None:
         from main import create_app
 
         with TestClient(create_app(replace(self.settings, anonymous_limit=1))) as http:
@@ -204,7 +224,7 @@ class ApiTest(unittest.TestCase):
             self.assertEqual(first.json()["meta"]["clientClass"], "anonymous")
             self.assertEqual(http.get("/v1/meta", headers=headers).status_code, 429)
             official = http.get(
-                "/v1/meta", headers={**headers, "Origin": "http://localhost:5173"}
+                "/v1/meta", headers={**headers, "Origin": self.settings.origins[0]}
             )
             self.assertEqual(official.json()["meta"]["clientClass"], "official")
 

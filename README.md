@@ -9,7 +9,7 @@ The public API serves the 700-verse snapshot from PostgreSQL or SQLite. See the 
 Browse the [documentation index](docs/README.md) for the architecture,
 project decisions and contributor workflow.
 
-Start the development API and PostgreSQL with `docker compose -f docker-compose.dev.yml up --build --wait`.
+Start the web reader, API and PostgreSQL with `docker compose -f docker-compose.dev.yml up --build --wait`. Open the reader at `http://localhost:5173`.
 
 Code uses the MIT license. See data/LICENSE for content rights.
 

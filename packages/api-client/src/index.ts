@@ -29,7 +29,7 @@ export async function readRuntimeConfig(configUrl: string): Promise<RuntimeConfi
       typeof data.apiBaseUrl !== 'string' || !('clientId' in data) || data.clientId !== 'gita-web') {
     throw new Error('The site configuration is invalid.')
   }
-  const url = new URL(data.apiBaseUrl)
+  const url = new URL(data.apiBaseUrl === '/' ? window.location.origin : data.apiBaseUrl)
   if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
     throw new Error('The configured API address is invalid.')
   }

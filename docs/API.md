@@ -5,7 +5,7 @@
 From the repository root, start the API and PostgreSQL 16 with Docker Compose.
 
 ```sh
-docker compose -f docker-compose.dev.yml up --build --wait
+docker compose -f docker-compose.dev.yml up --build --wait api
 ```
 
 The API waits for PostgreSQL, applies migrations and seeds the 700-verse snapshot before it starts. Uvicorn reloads changes under `apps/api`. The API is available at `http://127.0.0.1:8000`. Set `API_PORT` to use a different host port. PostgreSQL has no host port and retains its data in a named volume.
@@ -47,7 +47,7 @@ Read endpoints return `data`, `meta` and `error`. List cursors are opaque to cli
 
 Run `make test` for data validation and the public API suite on SQLite. To run the same API suite against PostgreSQL, set `TEST_POSTGRES_URL` to a PostgreSQL 16 server with a test role that can create and drop databases, then run `make api-test`. The suite creates its own temporary database.
 
-For a Docker-only run, use the test Compose file. It runs the public API suite on both SQLite and PostgreSQL 16 and validates the dataset. The PostgreSQL service uses temporary storage and publishes no ports.
+For a Docker-only run, use the test Compose file. It runs the public API suite on both SQLite and PostgreSQL 16, checks CORS preflights against a fixed reader origin, and validates the dataset. The PostgreSQL service uses temporary storage and publishes no ports.
 
 ```sh
 docker compose -f docker-compose.test.yml up --build --exit-code-from tests
@@ -62,15 +62,17 @@ Build the Docker image from the repository root with `docker build -f apps/api/D
 
 ### Docker Compose with an external database
 
-Copy `.env.example` to `.env`, or provide the equivalent shell environment. Set `DATABASE_URL` to the external PostgreSQL connection URL, using `postgresql+psycopg://` and the provider's TLS settings. Set `CORS_ORIGINS` to the deployed browser origins and supply a private `LOG_IP_SECRET`. Keep the database credentials outside Git.
+Copy `.env.example` to `.env`, or provide the equivalent shell environment. Set `DATABASE_URL` to the external PostgreSQL connection URL, using `postgresql+psycopg://` and the provider's TLS settings. Supply a private `LOG_IP_SECRET` and keep the database credentials outside Git.
 
 ```sh
-docker compose build api
+docker compose build
 docker compose run --rm --no-deps api /bin/sh -ec "python -m alembic upgrade head && python apps/api/seed.py"
 docker compose up -d --wait
 ```
 
 The database must be reachable from the container. For a separate migration role, run the one-off command with its connection URL and give the long-running service its runtime connection URL. The default listener is `127.0.0.1:8000`. Set `API_BIND_ADDRESS` and `API_PORT` for your host, and terminate public HTTPS at the hosting provider or an existing reverse proxy.
+
+The `web` service serves the built reader at `http://localhost:5173` by default. Set `WEB_BIND_ADDRESS` and `WEB_PORT` for the host listener. When deploying publicly, set `WEB_API_BASE_URL` to the API's public HTTPS base URL and `WEB_SITE_ORIGIN` to the reader's exact public HTTPS origin, including any nondefault port. Compose uses `WEB_SITE_ORIGIN` for canonical links and the API's default CORS allowlist. If you set `CORS_ORIGINS` explicitly, include the reader origin and any other authorized browser origins, separated by commas.
 
 ### Render with Neon
 

@@ -7,7 +7,7 @@ services:
       dockerfile: apps/api/Dockerfile
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the external PostgreSQL connection URL}
-      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-${WEB_SITE_ORIGIN:-http://localhost:${WEB_PORT:-5173},http://127.0.0.1:${WEB_PORT:-5173}}}
       LOG_IP_SECRET: ${LOG_IP_SECRET:-}
       OFFICIAL_RATE_LIMIT: ${OFFICIAL_RATE_LIMIT:-600}
       ANONYMOUS_RATE_LIMIT: ${ANONYMOUS_RATE_LIMIT:-30}
@@ -20,3 +20,29 @@ services:
       start_period: 15s
       retries: 4
     restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        WEB_SITE_ORIGIN: ${WEB_SITE_ORIGIN:-http://localhost:${WEB_PORT:-5173}}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-5173}:80"
+    configs:
+      - source: web-config
+        target: /usr/share/nginx/html/config.json
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/config.json"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+configs:
+  web-config:
+    content: |
+      {"apiBaseUrl":"${WEB_API_BASE_URL:-http://localhost:${API_PORT:-8000}}","clientId":"gita-web"}

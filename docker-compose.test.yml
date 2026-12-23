@@ -24,6 +24,7 @@ services:
         condition: service_healthy
     environment:
       TEST_POSTGRES_URL: postgresql+psycopg://gitakosha:gitakosha_test@db:5432/postgres
+      TEST_CORS_ORIGIN: https://reader.example.test
     command:
       - /bin/sh
       - -ec

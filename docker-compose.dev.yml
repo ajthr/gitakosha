@@ -25,7 +25,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql+psycopg://gitakosha:gitakosha_dev@db:5432/gitakosha
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${WEB_PORT:-5173},http://127.0.0.1:${WEB_PORT:-5173}}
       LOG_IP_SECRET: ${LOG_IP_SECRET:-}
       OFFICIAL_RATE_LIMIT: ${OFFICIAL_RATE_LIMIT:-600}
       ANONYMOUS_RATE_LIMIT: ${ANONYMOUS_RATE_LIMIT:-30}
@@ -46,6 +46,29 @@ services:
       timeout: 5s
       start_period: 15s
       retries: 6
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: development
+    environment:
+      WEB_API_PROXY_TARGET: ${WEB_API_PROXY_TARGET:-http://api:8000}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:5173"
+    volumes:
+      - ./apps/web/index.html:/srv/gitakosha/apps/web/index.html:ro
+      - ./apps/web/src:/srv/gitakosha/apps/web/src:ro
+      - ./packages/api-client/src:/srv/gitakosha/packages/api-client/src:ro
+      - ./packages/theme/tokens.css:/srv/gitakosha/packages/theme/tokens.css:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/config.json"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
 volumes:
   postgres-data:

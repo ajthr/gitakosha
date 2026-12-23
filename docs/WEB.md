@@ -1,14 +1,24 @@
 # Gitakosha web reader
 
-Use Node.js 20.19 or newer and pnpm 10.12.1. From the repository root:
+Start the reader, API and PostgreSQL from the repository root.
+
+```sh
+docker compose -f docker-compose.dev.yml up --build --wait
+```
+
+Open `http://localhost:5173`. Vite reloads changes to the reader source. Run `up --build` again after changing public assets or frontend dependencies.
+
+Set `WEB_PORT` to change the reader port or `API_PORT` to change the directly published API port. The browser requests `/v1/` on the reader's own origin, and Vite forwards it to the API on the Compose network.
+
+To run Vite on the host, use Node.js 20.19 or newer and pnpm 10.12.1.
 
 ```sh
 pnpm install --frozen-lockfile
-docker compose -f docker-compose.dev.yml up --build --wait
+docker compose -f docker-compose.dev.yml up --build --wait api
 pnpm --filter web dev
 ```
 
-The reader opens at `http://localhost:5173` and loads the API address from `apps/web/public/config.json`. The default targets the development API on port 8000. If you use another address, edit the public configuration file locally and allow the reader origin in the API's `CORS_ORIGINS`. The runtime JSON should only contain public values.
+Vite on the host forwards `/v1/` to `http://127.0.0.1:8000`. Set `WEB_API_PROXY_TARGET` if you changed the API port or want Vite to use a different API.
 
 ```sh
 pnpm --filter web test
