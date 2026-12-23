@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { ApiClient } from 'api-client'
-import { Link } from './navigation'
-import type { Route } from './routes.mjs'
+import { Link, useNavigate } from './navigation'
+import { versePath, type Route } from './routes.mjs'
+import { Chapters } from './chapters'
+import { Reader, VerseNavigator, type Filters } from './reader'
+import { Busy, Failure, useLoad } from './state'
+import './reader.css'
 
 const pages = [
   ['reader', '/', 'Verses'], ['chapters', '/chapters/', '18 Chapters'],
@@ -95,8 +99,34 @@ export function Shell({ route, sidebar, children }: { route: Route; sidebar?: Re
   </div>
 }
 
-export function App({ route }: { api: ApiClient; route: Route }) {
-  return <Shell route={route}>
-    <div className="reading"><h1>{pages.find(([page]) => page === route.page)?.[2] ?? 'Page unavailable'}</h1></div>
+export function App({ api, route }: { api: ApiClient; route: Route }) {
+  const navigate = useNavigate()
+  const routeChapter = route.page === 'reader' ? route.chapter : null
+  const [filters, setFilters] = useState<Filters>({ chapter: routeChapter ?? 1, speaker: '', scope: 'chapter', text: '' })
+  useEffect(() => {
+    if (routeChapter !== null) setFilters(current => current.chapter === routeChapter ? current : { ...current, chapter: routeChapter })
+  }, [routeChapter])
+  const state = useLoad('reference-data', async signal => {
+    const [chapters, sources] = await Promise.all([api.get('/v1/chapters', { signal }), api.get('/v1/sources', { signal })])
+    return { chapters: chapters.data, sources: sources.data }
+  })
+  if (state.error) return <Shell route={route}><div className="reading"><Failure error={state.error} retry={state.retry} /></div></Shell>
+  if (!state.data) return <Shell route={route}><Busy label="Loading chapters…" /></Shell>
+  const { chapters, sources } = state.data
+  const active = route.page === 'reader'
+    ? `BG-${String(route.chapter).padStart(2, '0')}-${String(route.number).padStart(3, '0')}`
+    : undefined
+  const change = (next: Filters) => {
+    setFilters(next)
+    if (next.chapter !== filters.chapter) navigate(versePath(next.chapter, 1))
+  }
+  return <Shell route={route} sidebar={<VerseNavigator api={api} chapters={chapters}
+    filters={filters} change={change} active={active} />}>
+    {route.page === 'reader' && <Reader api={api} chapter={route.chapter} number={route.number} chapters={chapters} sources={sources} />}
+    {route.page === 'chapters' && <Chapters chapters={chapters} />}
+    {!['reader', 'chapters'].includes(route.page) && <div className="reading">
+      <h1>{pages.find(([page]) => page === route.page)?.[2] ?? 'Page unavailable'}</h1>
+      <Link to="/">Open the reader</Link>
+    </div>}
   </Shell>
 }

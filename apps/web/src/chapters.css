@@ -1,0 +1,10 @@
+.intro { color: var(--ink-muted); margin-bottom: 16px }
+.chapters-grid { list-style: none; padding: 0; margin: 0 }
+.chapters-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--size-chapter-card)), 1fr)); gap: 16px }
+.chapter-card { display: flex !important; flex-direction: column; min-height: 100%; gap: 5px }
+.card-link { display: block; min-height: 44px; color: var(--ink); text-decoration: none }
+.chapter-card-meta { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; color: var(--ink-muted); font-size: .75rem }
+.chapter-card-meta strong { color: var(--accent-ink); text-transform: uppercase; font-size: .78rem }
+.chapter-card-name { font: 600 1.12rem/1.65 var(--font-sanskrit) }
+.chapter-card-en { font: 600 1.02rem/1.3 var(--font-reading); color: var(--ink-muted) }
+.chapter-card p { color: var(--ink-muted); font-size: .8rem; margin-bottom: 0 }
