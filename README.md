@@ -13,6 +13,8 @@ Start the development API and PostgreSQL with `docker compose -f docker-compose.
 
 Code uses the MIT license. See data/LICENSE for content rights.
 
+The [web reader guide](docs/WEB.md) provides the React development commands and GitHub Pages setup.
+
 ## Data import
 
 Run `python scripts/import_legacy.py path/to/Bhagavad_Gita_Reference.html` to validate the embedded DATA object and write data/gita.json. The importer preserves all legacy keys, including pre for the unnumbered prelude and rn for the numbering note. It does not modify a database.

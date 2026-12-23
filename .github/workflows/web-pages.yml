@@ -1,0 +1,72 @@
+name: Deploy web reader to Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'packages/**'
+      - 'contracts/openapi.yaml'
+      - 'design/tokens.json'
+      - 'scripts/generate_theme.py'
+      - 'data/gita.json'
+      - 'package.json'
+      - 'pnpm-workspace.yaml'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/web-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gitakosha-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - uses: actions/configure-pages@v5
+        id: pages
+      - run: pnpm install --frozen-lockfile
+      - run: python scripts/generate_theme.py --check
+      - run: pnpm --filter web test
+      - name: Build the reader and its runtime config
+        env:
+          VITE_BASE: ${{ steps.pages.outputs.base_path }}
+          WEB_SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
+          WEB_API_BASE_URL: ${{ vars.WEB_API_BASE_URL }}
+        run: |
+          if [[ -z "$WEB_API_BASE_URL" ]]; then
+            echo "::error::Set the WEB_API_BASE_URL repository variable to the public HTTPS API URL."
+            exit 1
+          fi
+          pnpm --filter web build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: publish
