@@ -8,6 +8,7 @@ on:
       - 'scripts/**'
       - 'Makefile'
       - 'requirements*.txt'
+      - 'design/**'
       - '.github/workflows/android.yml'
       - 'pnpm-workspace.yaml'
       - 'package.json'
@@ -29,5 +30,6 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.12'
-      - run: gradle -p apps/android build
+          gradle-version: '8.13'
+      - run: ./gradlew --no-daemon --max-workers=1 build
+        working-directory: apps/android

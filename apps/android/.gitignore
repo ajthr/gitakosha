@@ -1,0 +1,12 @@
+# Android local configuration and build output
+local.properties
+.gradle/
+build/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.jks
+*.keystore

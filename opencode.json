@@ -1,0 +1,10 @@
+{
+  "mcp": {
+    "servers": {
+      "penpot": {
+        "type": "remote",
+        "url": "http://localhost:9001/mcp/stream?userToken=eyJhbGciOiJBMjU2S1ciLCJlbmMiOiJBMjU2R0NNIn0.Fz8INBt5cJ694yZkzpJB9TEMdauqCBmWbmAnUyl-ZV_rYVUU2RlJQA.83XiEYzR9lJKeu3Z.OXEH7rKAiyW-TQ6sUgYSEr-PLf3Uasd_3PIK4hrEMh7vC7L-6OxpiURYvICaESH3rvY-90mRHOC5X5QWRcsD7t_jKx_SBORC4up458t7ON-PJDr8p8y7kVFVr4VpptLgWqSziO2Zyxu4gn_MHggexEFHV_Y0_gXG3FmAY9M0IwmDCW_WEHFLzzxZPgzNbB-_4y0eCckJdIZLN24ZU8Uvzz0.2q3cWl9T4UPHTWze1JjoWQ"
+      }
+    }
+  }
+}

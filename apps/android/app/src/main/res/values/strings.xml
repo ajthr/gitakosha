@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Gitakosha</string>
+    <string name="brand_sanskrit">श्रीमद्भगवद्गीता</string>
+    <string name="brand_tagline">Complete Reference · 18 Chapters · 700 Verses</string>
+    <string name="verse_of_the_day">Verse of the Day</string>
+    <string name="loading_verse">Loading verse of the day…</string>
+    <string name="retry">Retry</string>
+    <string name="verse_unavailable">Verse unavailable</string>
+    <string name="footer_data_note">Open, read-only Bhagavad Gita reference. Data version and licence details are available from the API.</string>
+</resources>
