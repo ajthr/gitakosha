@@ -7,7 +7,7 @@
     "dev": "pnpm --filter api-client generate && vite",
     "typecheck": "pnpm --filter api-client generate && tsc --noEmit",
     "test": "pnpm run typecheck && node --test",
-    "build": "pnpm run typecheck && vite build",
+    "build": "pnpm run typecheck && vite build && node scripts/prerender.mjs && node scripts/check-build.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
