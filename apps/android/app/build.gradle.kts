@@ -9,6 +9,7 @@ val apiBaseUrl = providers.gradleProperty("gitakosha.apiBaseUrl")
     .orElse("https://api.gitakosha.org/")
     .get()
     .trimEnd('/') + "/"
+val releaseSeries = providers.gradleProperty("gitakosha.releaseSeries").get()
 
 android {
     namespace = "org.gitakosha.android"
@@ -19,8 +20,8 @@ android {
         applicationId = "org.gitakosha.android"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = providers.gradleProperty("gitakosha.versionCode").map(String::toInt).orElse(1).get()
+        versionName = providers.gradleProperty("gitakosha.versionName").orElse("$releaseSeries.0").get()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")

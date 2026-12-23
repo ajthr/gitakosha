@@ -76,6 +76,45 @@ adb shell am start -n org.gitakosha.android/.MainActivity
 
 After installing the app, open the launcher’s widget picker and look for **Gitakosha**. Place **Open Gitakosha** on your home screen and tap it to open the reader. The **Quote of the day** widget opens the featured verse.
 
+## Releases
+
+Every push or merge to `main` runs the [Android release workflow](../.github/workflows/android-release.yml). It runs the release unit tests and lint, builds and signs the APK, and publishes it with a SHA-256 checksum on GitHub Releases. Each run uses the version code `GITHUB_RUN_NUMBER + 1` and publishes a tag named `android-<versionCode>` at the source commit. Running the workflow manually on `main` creates another version. Retrying the same run reuses its version and tag.
+
+### APK signing setup
+
+Create or use a permanent release key in a PKCS#12 keystore. Keep a backup of the keystore and passwords. Use the same signing key for every update to `org.gitakosha.android`. [Android app signing guide](https://developer.android.com/studio/publish/app-signing).
+
+```sh
+keytool -genkeypair -keystore gitakosha-release.p12 -storetype PKCS12 \
+  -alias gitakosha -keyalg RSA -keysize 3072 -validity 10000
+```
+
+Set these repository Actions secrets before running a release. For PKCS#12, use the keystore password for both password secrets.
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Single-line Base64 of `gitakosha-release.p12` |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias, such as `gitakosha` |
+| `ANDROID_KEY_PASSWORD` | Key password |
+
+### F-Droid repository on GitHub Pages
+
+Create a separate repository-index key with alias `fdroid`.
+
+```sh
+keytool -genkeypair -keystore gitakosha-fdroid.p12 -storetype PKCS12 \
+  -alias fdroid -keyalg RSA -keysize 3072 -validity 10000
+```
+
+Set `FDROID_REPO_KEYSTORE_BASE64` to the single-line Base64 of `gitakosha-fdroid.p12` and `FDROID_REPO_PASSWORD` to its password. Keep both keystores outside the Git repository. Enable the existing [GitHub Pages deployment](WEB.md#github-pages) and set its `WEB_API_BASE_URL` repository variable.
+
+After a successful Android release, the Pages workflow publishes the signed F-Droid index at `<Pages URL>/fdroid/repo/`. The feed contains the newest APK by version code and uses the same app signature as GitHub Releases. Previous APKs remain attached to their GitHub releases. Add the feed URL in the F-Droid client to install or update Gitakosha from it. [F-Droid repository guide](https://f-droid.org/docs/Setup_an_F-Droid_App_Repo/).
+
+### Public F-Droid catalog
+
+The public `f-droid.org` catalog has its own review process. Submit a metadata merge request to `fdroiddata` after the first release. The repository includes [listing text](../fastlane/metadata/android/en-US/) and [package metadata](../distribution/fdroid/org.gitakosha.android.yml). Extend that metadata with a `Builds` entry using the release tag as `commit`, `apps/android/app` as `subdir`, `gradle: [yes]`, and `gradleprops` for `gitakosha.versionName` and `gitakosha.versionCode` from the release. Verify the bundled edition’s source-specific redistribution terms before submission. [F-Droid submission guide](https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/) · [Dataset notice](../data/LICENSE).
+
 ## Tests
 
 ```sh

@@ -1,0 +1,143 @@
+name: Release Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version_code: ${{ steps.version.outputs.code }}
+      version_name: ${{ steps.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK components
+        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Set the release version
+        id: version
+        run: |
+          series=$(sed -n 's/^gitakosha\.releaseSeries=//p' apps/android/gradle.properties)
+          [[ "$series" =~ ^[0-9]+\.[0-9]+$ ]]
+          echo "code=$((GITHUB_RUN_NUMBER + 1))" >> "$GITHUB_OUTPUT"
+          echo "name=$series.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+      - name: Test and assemble the release APK
+        working-directory: apps/android
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          ./gradlew --no-daemon --max-workers=1 \
+            -Pgitakosha.versionCode="$VERSION_CODE" -Pgitakosha.versionName="$VERSION_NAME" \
+            :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-android-apk
+          path: apps/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      fdroid_enabled: ${{ steps.fdroid.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android signing tools
+        run: sdkmanager 'build-tools;35.0.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-android-apk
+          path: ${{ runner.temp }}/unsigned-android-apk
+      - name: Check for a published release from this run
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_CODE: ${{ needs.build.outputs.version_code }}
+        run: |
+          tag=android-$VERSION_CODE
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          release=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"$tag\") | {draft: .draft, target: .target_commitish, assets: [.assets[].name]}")
+          if [[ -n "$release" ]]; then
+            if jq -e '.draft' <<< "$release" >/dev/null; then
+              test "$(jq -r '.target' <<< "$release")" = "$GITHUB_SHA"
+              echo "draft=true" >> "$GITHUB_OUTPUT"
+            else
+              test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')" = "$GITHUB_SHA"
+              jq -e --arg apk "org.gitakosha.android_$VERSION_CODE.apk" \
+                '.assets | index($apk) != null and index($apk + ".sha256") != null' <<< "$release" >/dev/null
+              echo "pending=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "pending=true" >> "$GITHUB_OUTPUT"
+      - name: Sign and verify the release APK
+        if: steps.release.outputs.pending == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_CODE: ${{ needs.build.outputs.version_code }}
+          VERSION_NAME: ${{ needs.build.outputs.version_name }}
+        run: |
+          bash scripts/sign_android_apk.sh \
+            "$RUNNER_TEMP/unsigned-android-apk/app-release-unsigned.apk" "$RUNNER_TEMP/android-release"
+      - name: Publish APK and checksum on GitHub
+        if: steps.release.outputs.pending == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+          RESUME_DRAFT: ${{ steps.release.outputs.draft }}
+          VERSION_CODE: ${{ needs.build.outputs.version_code }}
+          VERSION_NAME: ${{ needs.build.outputs.version_name }}
+        run: |
+          apk="$RUNNER_TEMP/android-release/org.gitakosha.android_$VERSION_CODE.apk"
+          if [[ "$RESUME_DRAFT" == true ]]; then
+            gh release upload "$TAG" "$apk" "$apk.sha256" --clobber
+            gh release edit "$TAG" --draft=false
+          else
+            gh release create "$TAG" "$apk" "$apk.sha256" --target "$GITHUB_SHA" \
+              --title "Gitakosha Android $VERSION_NAME" --generate-notes
+          fi
+      - name: Check whether the F-Droid feed is configured
+        id: fdroid
+        env:
+          ENABLED: ${{ secrets.FDROID_REPO_KEYSTORE_BASE64 != '' }}
+        run: |
+          echo "enabled=$ENABLED" >> "$GITHUB_OUTPUT"
+          if [[ "$ENABLED" != true ]]; then
+            echo '::notice::Configure the F-Droid repository signing secrets to publish the F-Droid feed.'
+          fi
+
+  fdroid:
+    needs: publish
+    if: needs.publish.outputs.fdroid_enabled == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/web-pages.yml
+    secrets:
+      FDROID_REPO_KEYSTORE_BASE64: ${{ secrets.FDROID_REPO_KEYSTORE_BASE64 }}
+      FDROID_REPO_PASSWORD: ${{ secrets.FDROID_REPO_PASSWORD }}

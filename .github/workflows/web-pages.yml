@@ -13,8 +13,16 @@ on:
       - 'package.json'
       - 'pnpm-workspace.yaml'
       - 'pnpm-lock.yaml'
+      - 'distribution/fdroid/**'
+      - 'scripts/build_fdroid_repo.py'
       - '.github/workflows/web-pages.yml'
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      FDROID_REPO_KEYSTORE_BASE64:
+        required: false
+      FDROID_REPO_PASSWORD:
+        required: false
 
 permissions:
   contents: read
@@ -27,11 +35,15 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      FDROID_ENABLED: ${{ secrets.FDROID_REPO_KEYSTORE_BASE64 != '' }}
     permissions:
       contents: read
       pages: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -56,6 +68,51 @@ jobs:
             exit 1
           fi
           pnpm --filter web build
+      - name: Download the latest Android APK for F-Droid
+        if: env.FDROID_ENABLED == 'true'
+        id: android
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select((.draft or .prerelease) | not) | .tag_name | select(test("^android-[0-9]+$"))' \
+            | sort -V | tail -n 1)
+          if [[ -z "$tag" ]]; then
+            echo '::notice::The F-Droid feed will appear after the first Android release.'
+            exit 0
+          fi
+          name="org.gitakosha.android_${tag#android-}.apk"
+          directory="$RUNNER_TEMP/fdroid-apk"
+          gh release download "$tag" --dir "$directory" --pattern "$name" --pattern "$name.sha256"
+          expected=$(cut -d ' ' -f 1 "$directory/$name.sha256")
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+          (cd "$directory" && printf '%s  %s\n' "$expected" "$name" | sha256sum --check --strict)
+          echo "apk=$directory/$name" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        if: steps.android.outputs.apk != ''
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        if: steps.android.outputs.apk != ''
+        with:
+          python-version: '3.12'
+      - name: Install F-Droid repository tools
+        if: steps.android.outputs.apk != ''
+        run: |
+          sdkmanager 'build-tools;35.0.0'
+          python -m venv "$RUNNER_TEMP/fdroid-tools"
+          "$RUNNER_TEMP/fdroid-tools/bin/pip" install 'fdroidserver==2.4.6'
+      - name: Sign the F-Droid repository index
+        if: steps.android.outputs.apk != ''
+        env:
+          FDROID_REPO_KEYSTORE_BASE64: ${{ secrets.FDROID_REPO_KEYSTORE_BASE64 }}
+          FDROID_REPO_PASSWORD: ${{ secrets.FDROID_REPO_PASSWORD }}
+          ANDROID_APK: ${{ steps.android.outputs.apk }}
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          "$RUNNER_TEMP/fdroid-tools/bin/python" scripts/build_fdroid_repo.py \
+            "$ANDROID_APK" apps/web/dist/fdroid/repo "${PAGES_BASE_URL%/}/fdroid/repo"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/web/dist

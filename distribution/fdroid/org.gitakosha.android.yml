@@ -1,0 +1,15 @@
+Categories:
+  - Reading
+License: MIT
+AuthorName: Gitakosha contributors
+SourceCode: https://github.com/ajthr/gitakosha
+IssueTracker: https://github.com/ajthr/gitakosha/issues
+AutoName: Gitakosha
+RepoType: git
+Repo: https://github.com/ajthr/gitakosha.git
+Summary: An offline Bhagavad Gītā reader and reference
+Description: |-
+  Read all 700 verses of the Bhagavad Gītā in Sanskrit, IAST and English. Browse
+  chapters, search the bundled edition, and explore its glossary, themes and
+  commentary. The Android app also includes light and dark reading themes and
+  home-screen widgets.
