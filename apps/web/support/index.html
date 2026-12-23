@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#FAF7F2" />
+    <meta name="description" content="Support the hosting and maintenance behind Gitakosha, an open-source Bhagavad Gītā reader." />
+    <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/support.css" />
+    <title>Support Gitakosha</title>
+  </head>
+  <body class="support-page">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="support-header">
+      <div class="support-wrap support-header-inner">
+        <a class="support-brand" href="%BASE_URL%"><span class="support-mark" aria-hidden="true">✦</span>Gitakosha</a>
+        <a class="support-return" href="%BASE_URL%">Read the Gītā <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+
+    <main class="support-wrap support-main" id="main">
+      <section class="support-hero" aria-labelledby="support-title">
+        <div class="support-intro">
+          <p class="support-label">Support Gitakosha</p>
+          <h1 id="support-title">Help keep the Gītā accessible.</h1>
+          <p>Support the hosting and maintenance behind this open-source Bhagavad Gītā reader.</p>
+        </div>
+        <figure class="support-verse">
+          <p class="support-label">From the Gītā</p>
+          <blockquote>“Your right is to action alone; never to its fruits at any time.”</blockquote>
+          <figcaption><a href="%BASE_URL%2/47/">Bhagavad Gītā 2.47 <span aria-hidden="true">↗</span></a></figcaption>
+        </figure>
+      </section>
+
+      <section class="support-section" aria-labelledby="give-title">
+        <h2 id="give-title">Ways to give</h2>
+        <div class="support-actions">
+          <article class="support-card">
+            <span class="support-mark" aria-hidden="true">☕</span>
+            <h3>Buy me a coffee</h3>
+            <p>Make a small, one-time contribution.</p>
+            <button class="support-action support-action-primary" type="button" data-giving="coffee" disabled>Buy me a coffee <span aria-hidden="true">↗</span></button>
+          </article>
+          <article class="support-card">
+            <span class="support-mark" aria-hidden="true">♡</span>
+            <h3>Donate</h3>
+            <p>Give any amount to support the reader and its upkeep.</p>
+            <button class="support-action" type="button" data-giving="donate" disabled>Make a donation <span aria-hidden="true">↗</span></button>
+          </article>
+          <article class="support-card">
+            <span class="support-mark" aria-hidden="true">✦</span>
+            <h3>Sponsor</h3>
+            <p>Help sustain ongoing development and maintenance.</p>
+            <button class="support-action" type="button" data-giving="sponsor" disabled>Become a sponsor <span aria-hidden="true">↗</span></button>
+          </article>
+        </div>
+        <p class="support-giving-status" id="giving-status">Giving options without a payment link are currently unavailable.</p>
+      </section>
+
+      <section class="support-section" aria-labelledby="project-title">
+        <h2 id="project-title">Explore the project</h2>
+        <div class="support-resources">
+          <a class="support-resource" href="https://github.com/ajthr/gitakosha">
+            <strong>Project repository</strong><small>Source code and releases</small><span aria-hidden="true">↗</span>
+          </a>
+          <a class="support-resource" href="https://github.com/ajthr/gitakosha/tree/main/docs">
+            <strong>Documentation</strong><small>Setup and contributor guides</small><span aria-hidden="true">↗</span>
+          </a>
+          <a class="support-resource" href="%BASE_URL%">
+            <strong>Landing page</strong><small>Open the Gitakosha reader</small><span aria-hidden="true">↗</span>
+          </a>
+          <a class="support-resource" href="https://github.com/ajthr/gitakosha/issues">
+            <strong>Report an issue</strong><small>Feedback and suggestions</small><span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="support-wrap support-footer">Gitakosha · Open-source Bhagavad Gītā reader</footer>
+    <script type="module" src="/src/support.ts"></script>
+  </body>
+</html>

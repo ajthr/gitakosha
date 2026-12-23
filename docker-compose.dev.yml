@@ -54,6 +54,9 @@ services:
       target: development
     environment:
       WEB_API_PROXY_TARGET: ${WEB_API_PROXY_TARGET:-http://api:8000}
+      VITE_SUPPORT_COFFEE_URL: ${VITE_SUPPORT_COFFEE_URL:-}
+      VITE_SUPPORT_DONATE_URL: ${VITE_SUPPORT_DONATE_URL:-}
+      VITE_SUPPORT_SPONSOR_URL: ${VITE_SUPPORT_SPONSOR_URL:-}
     depends_on:
       api:
         condition: service_healthy

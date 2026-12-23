@@ -27,6 +27,9 @@ services:
       dockerfile: apps/web/Dockerfile
       args:
         WEB_SITE_ORIGIN: ${WEB_SITE_ORIGIN:-http://localhost:${WEB_PORT:-5173}}
+        VITE_SUPPORT_COFFEE_URL: ${VITE_SUPPORT_COFFEE_URL:-}
+        VITE_SUPPORT_DONATE_URL: ${VITE_SUPPORT_DONATE_URL:-}
+        VITE_SUPPORT_SPONSOR_URL: ${VITE_SUPPORT_SPONSOR_URL:-}
     depends_on:
       api:
         condition: service_healthy

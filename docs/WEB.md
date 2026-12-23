@@ -31,6 +31,10 @@ The build checks the OpenAPI types, prerenders the 700 numbered verses from the 
 
 Design tokens come from the Gitakosha Penpot foundations. After editing `design/tokens.json`, regenerate the shared CSS and Compose theme with `python scripts/generate_theme.py`. Use `--check` to check for drift.
 
+## Support page
+
+The reader links to `/support/`. Set `VITE_SUPPORT_COFFEE_URL`, `VITE_SUPPORT_DONATE_URL` and `VITE_SUPPORT_SPONSOR_URL` to the public HTTPS checkout or sponsorship pages. Each giving link becomes available independently. Use `.env` with Docker Compose, environment variables for local Vite builds, or repository variables of the same names for GitHub Pages. Rebuild the site to publish changes to the links.
+
 ## GitHub Pages
 
 Choose **GitHub Actions** as the Pages source. Set the GitHub Actions repository variable `WEB_API_BASE_URL` to the published HTTPS API address without a trailing `/v1`. Add the Pages origin to the API's `CORS_ORIGINS` and leave any repository subpath out of that origin. For example, a reader hosted under `https://ajthr.github.io/gitakosha/` uses `https://ajthr.github.io` as its browser origin.

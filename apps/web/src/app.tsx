@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { ApiClient } from 'api-client'
-import { Link, useNavigate } from './navigation'
+import { Link, localUrl, useNavigate } from './navigation'
 import { versePath, type Route } from './routes.mjs'
 import { Chapters } from './chapters'
 import { About, Glossary, Popular } from './collections'
@@ -81,6 +81,7 @@ export function Shell({ route, sidebar, children }: { route: Route; sidebar?: Re
       <nav className="tabs" aria-label="Main navigation">
         {pages.map(([page, to, label]) => <Link key={page} to={to}
           aria-current={route.page === page ? 'page' : undefined}>{label}</Link>)}
+        <a href={localUrl('/support/')}>Support</a>
       </nav>
       <div className="controls" aria-label="Reading preferences">
         <button disabled={scale === 0} onClick={() => setScale(value => Math.max(0, value - 1))} aria-label="Decrease reading text size">A−</button>

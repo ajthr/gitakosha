@@ -39,7 +39,12 @@ if (apiUrl) {
   await writeFile(new URL('config.json', output), JSON.stringify({ apiBaseUrl: apiUrl, clientId: 'gita-web' }) + '\n')
 }
 
-const links = ['/', '/chapters/', '/glossary/', '/popular/', '/about/']
+const readerPages = ['/chapters/', '/glossary/', '/popular/', '/about/']
+const links = ['/', ...readerPages, '/support/']
+const supportFile = new URL('support/index.html', output)
+const support = await readFile(supportFile, 'utf8')
+await writeFile(supportFile, support.replace('</head>', () =>
+  `  <link rel="canonical" href="${escape(site + '/support/')}" />\n</head>`))
 for (const verse of verses) {
   const path = versePath(verse.c, verse.v)
   links.push(path)
@@ -54,7 +59,7 @@ for (const verse of verses) {
     .replace('<div id="root"></div>', () => `<div id="root">${staticVerse(verse)}</div>`)
   await writeFile(new URL('index.html', folder), page)
 }
-for (const path of links.slice(1, 5)) {
+for (const path of readerPages) {
   const folder = new URL(path.slice(1), output)
   await mkdir(folder, { recursive: true })
   await writeFile(new URL('index.html', folder), html)

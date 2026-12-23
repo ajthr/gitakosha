@@ -16,6 +16,9 @@ CMD ["pnpm", "--filter", "web", "dev", "--host", "0.0.0.0", "--strictPort"]
 
 FROM workspace AS build
 ARG WEB_SITE_ORIGIN=http://localhost:5173
+ARG VITE_SUPPORT_COFFEE_URL
+ARG VITE_SUPPORT_DONATE_URL
+ARG VITE_SUPPORT_SPONSOR_URL
 COPY data/gita.json data/
 RUN pnpm --filter web build
 

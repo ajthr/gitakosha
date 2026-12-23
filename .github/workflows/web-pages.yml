@@ -47,6 +47,9 @@ jobs:
           VITE_BASE: ${{ steps.pages.outputs.base_path }}
           WEB_SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
           WEB_API_BASE_URL: ${{ vars.WEB_API_BASE_URL }}
+          VITE_SUPPORT_COFFEE_URL: ${{ vars.VITE_SUPPORT_COFFEE_URL }}
+          VITE_SUPPORT_DONATE_URL: ${{ vars.VITE_SUPPORT_DONATE_URL }}
+          VITE_SUPPORT_SPONSOR_URL: ${{ vars.VITE_SUPPORT_SPONSOR_URL }}
         run: |
           if [[ -z "$WEB_API_BASE_URL" ]]; then
             echo "::error::Set the WEB_API_BASE_URL repository variable to the public HTTPS API URL."
