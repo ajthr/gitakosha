@@ -92,10 +92,6 @@ val LocalGitaPalette = staticCompositionLocalOf { LightGitaPalette }
 val LocalReadingScale = compositionLocalOf { 1f }
 
 object GitaColors {
-    val BrandTile = Color(0xFFFAF3E6)
-    val BrandSplash = Color(0xFF8B4E0D)
-    val BrandGlowTop = Color(0xFFB9771F)
-    val BrandGlowBottom = Color(0xFF5E3405)
     val BrandCream = Color(0xFFFFF6E6)
     val BrandCreamMuted = Color(0xFFF3E4C8)
     val BrandRule = Color(0xFFE9C98F)

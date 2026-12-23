@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -1442,27 +1443,15 @@ fun SplashScreen() {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(GitaColors.BrandSplash),
+            .background(colorResource(R.color.startup_background)),
     ) {
-        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                color = GitaColors.BrandGlowTop.copy(alpha = 0.4f),
-                radius = 200.dp.toPx(),
-                center = androidx.compose.ui.geometry.Offset(90.dp.toPx(), 50.dp.toPx()),
-            )
-            drawCircle(
-                color = GitaColors.BrandGlowBottom.copy(alpha = 0.45f),
-                radius = 165.dp.toPx(),
-                center = androidx.compose.ui.geometry.Offset(395.dp.toPx(), 875.dp.toPx()),
-            )
-        }
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .offset(y = maxHeight * 0.258f)
                 .size(176.dp)
                 .clip(RoundedCornerShape(44.dp))
-                .background(GitaColors.BrandTile),
+                .background(colorResource(R.color.startup_icon_background)),
             contentAlignment = Alignment.Center,
         ) {
             Image(
