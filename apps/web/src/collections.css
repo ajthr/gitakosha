@@ -1,0 +1,8 @@
+.reference-pills, .popular-list { list-style: none; padding: 0; margin: 0 }
+.reference-pills { margin-top: 9px }
+.term-sanskrit { font: 600 1.2rem/1.65 var(--font-sanskrit) }
+.theme-title { font: 600 1rem/1.4 var(--font-ui) }
+.view-heading { font-size: 1.78rem }
+.popular-list li { margin-bottom: 9.6px }
+.popular-list strong { color: var(--accent-ink) }
+.popular-preview { display: block; margin-top: 6.4px; font: 400 1.1rem/1.7 var(--font-sanskrit) }

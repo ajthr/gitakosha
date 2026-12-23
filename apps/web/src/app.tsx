@@ -4,6 +4,7 @@ import type { ApiClient } from 'api-client'
 import { Link, useNavigate } from './navigation'
 import { versePath, type Route } from './routes.mjs'
 import { Chapters } from './chapters'
+import { About, Glossary, Popular } from './collections'
 import { Reader, VerseNavigator, type Filters } from './reader'
 import { Busy, Failure, useLoad } from './state'
 import './reader.css'
@@ -124,8 +125,11 @@ export function App({ api, route }: { api: ApiClient; route: Route }) {
     filters={filters} change={change} active={active} />}>
     {route.page === 'reader' && <Reader api={api} chapter={route.chapter} number={route.number} chapters={chapters} sources={sources} />}
     {route.page === 'chapters' && <Chapters chapters={chapters} />}
-    {!['reader', 'chapters'].includes(route.page) && <div className="reading">
-      <h1>{pages.find(([page]) => page === route.page)?.[2] ?? 'Page unavailable'}</h1>
+    {route.page === 'glossary' && <Glossary api={api} />}
+    {route.page === 'popular' && <Popular api={api} />}
+    {route.page === 'about' && <About api={api} sources={sources} />}
+    {route.page === 'missing' && <div className="reading">
+      <h1>Page unavailable</h1>
       <Link to="/">Open the reader</Link>
     </div>}
   </Shell>
