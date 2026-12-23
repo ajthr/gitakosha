@@ -6,6 +6,8 @@
     <string name="loading_verse">Loading verse of the day…</string>
     <string name="retry">Retry</string>
     <string name="verse_unavailable">Verse unavailable</string>
+    <string name="open_gitakosha_widget">Open Gitakosha</string>
+    <string name="open_gitakosha_widget_description">Open the Gitakosha reader from your home screen.</string>
     <string name="daily_quote_title">Quote of the day</string>
     <string name="daily_quote_reference">Bhagavad Gītā %1$s</string>
     <string name="daily_quote_read_verse">Read full verse ↗</string>

@@ -72,6 +72,10 @@ Install on a running emulator or device:
 adb shell am start -n org.gitakosha.android/.MainActivity
 ```
 
+## Home-screen widgets
+
+After installing the app, open the launcher’s widget picker and look for **Gitakosha**. Place **Open Gitakosha** on your home screen and tap it to open the reader. The **Quote of the day** widget opens the featured verse.
+
 ## Tests
 
 ```sh

@@ -20,6 +20,18 @@
         </activity>
 
         <receiver
+            android:name=".widget.OpenAppWidget"
+            android:exported="false"
+            android:label="@string/open_gitakosha_widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/open_app_widget_info" />
+        </receiver>
+
+        <receiver
             android:name=".widget.DailyQuoteWidget"
             android:exported="false"
             android:label="@string/daily_quote_title">
