@@ -55,11 +55,16 @@ export function Shell({ route, sidebar, children }: { route: Route; sidebar?: Re
     if (drawer && box && !box.open) box.showModal()
     if (!drawer && box?.open) box.close()
     if (!drawer) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const onResize = () => {
       if (window.matchMedia('(min-width: 861px)').matches) setDrawer(false)
     }
     window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
+    return () => {
+      window.removeEventListener('resize', onResize)
+      document.body.style.overflow = previousOverflow
+    }
   }, [drawer])
   useEffect(() => { setDrawer(false) }, [route])
 

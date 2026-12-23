@@ -179,6 +179,20 @@ class ApiTest(unittest.TestCase):
                 self.assertEqual(result.status_code, 200, result.text)
                 self.assertEqual([row["id"] for row in result.json()["data"]], expected)
 
+    def test_reader_navigation_metadata(self) -> None:
+        chapter = self.http.get("/v1/chapters/1").json()["data"]
+        self.assertTrue(chapter["has_commentary"])
+        result = self.http.get(
+            "/v1/verses?chapter=1&limit=1&fields=id,translation_preview,has_commentary"
+        )
+        self.assertEqual(result.status_code, 200)
+        verse = result.json()["data"][0]
+        self.assertEqual(verse["id"], "BG-01-001")
+        self.assertTrue(verse["has_commentary"])
+        self.assertIn("gathered on Kurukṣetra", verse["translation_preview"])
+        other = self.http.get("/v1/verses/13.1").json()["data"]
+        self.assertFalse(other["has_commentary"])
+
     def test_client_class_and_rate_limit(self) -> None:
         from dataclasses import replace
 

@@ -15,6 +15,9 @@ export function Chapters({ chapters }: { chapters: Schema['Chapter'][] }) {
           <div className="chapter-card-name" lang="sa">{chapter.name_sa}</div>
           <div className="chapter-card-en">{chapter.name_en}</div>
           {chapter.summary && <p>{chapter.summary}</p>}
+          <span className={chapter.has_commentary ? 'chapter-card-footer has-analysis' : 'chapter-card-footer'}>
+            {chapter.has_commentary ? '★ word-by-word + commentary' : 'Text + translation'}
+          </span>
         </Link>
       </li>)}
     </ul>

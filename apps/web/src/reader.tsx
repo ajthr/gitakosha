@@ -48,15 +48,19 @@ export function VerseNavigator({ api, chapters, filters, change, active }: {
   const chapter = filters.scope === 'chapter' ? filters.chapter : undefined
   const state = useLoad(`search:${chapter}:${filters.speaker}:${validQuery}`, async signal => {
     const rows: Schema['Verse'][] = []
+    const cursors = new Set<string>()
     let cursor: string | undefined
     do {
       const page = await api.get('/v1/verses', {
         signal,
-        query: { chapter, speaker: filters.speaker || undefined, term: validQuery,
-          fields: 'id,chapter_id,number,sanskrit,iast', limit: 200, cursor },
+        query: { chapter, speaker: filters.speaker || undefined, term: validQuery, limit: 200, cursor },
       })
       rows.push(...page.data)
       cursor = page.meta.pagination?.nextCursor ?? undefined
+      if (cursor) {
+        if (cursors.has(cursor)) throw new Error('The verse list returned a repeated cursor.')
+        cursors.add(cursor)
+      }
     } while (cursor)
     if (validQuery && /^\d{1,2}\.\d{1,3}$/.test(validQuery)) {
       const [chapterNumber, verseNumber] = validQuery.split('.').map(Number)
@@ -103,8 +107,11 @@ export function VerseNavigator({ api, chapters, filters, change, active }: {
         {rows.slice(0, 120).map(row => row.id && row.chapter_id && row.number ? <Link key={row.id}
           to={versePath(row.chapter_id, row.number)} className="nav-item"
           aria-current={row.id === active ? 'page' : undefined}>
-          <strong>{row.chapter_id}.{row.number}</strong>
-          <small lang="sa-Latn">{row.iast?.split('\n').slice(-2).join(' ')}</small>
+          <span className="nav-item-meta"><strong>{row.chapter_id}.{row.number}</strong>
+            {row.has_commentary && <span>★ commentary</span>}
+          </span>
+          {row.translation_preview ? <small>{row.translation_preview}</small>
+            : <small lang="sa-Latn">{row.iast?.split('\n').slice(-2).join(' ')}</small>}
         </Link> : null)}
       </div>
       {rows.length === 0 && <p className="hint" role="status">{validQuery ? `No verses match “${validQuery}”.` : 'No verses match these filters.'}</p>}
@@ -188,6 +195,7 @@ export function Reader({ api, chapter, number, chapters, sources }: ReaderProps)
       <div className="hero-meta">
         <h1 className="verse-meta">Chapter {chapter}, Verse {number} · {verse.id}</h1>
         {speaker && <span className="badge">{speaker}{listener && ` → ${listener}`}</span>}
+        {verse.has_commentary && <span className="badge">★ commentary</span>}
         {verse.alt_number_701 && <span className="badge">701 edition · {chapter}.{verse.alt_number_701}</span>}
       </div>
       {title && <p className="chapter-name" lang="sa">{title.name_sa}</p>}

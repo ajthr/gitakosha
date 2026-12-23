@@ -49,9 +49,57 @@ def selected(table: str, column: str, value: Any, order: str):
 
 
 def published():
+    translation = tables["translations"]
+    preview = (
+        sa.select(sa.func.substr(translation.c.body, 1, 140))
+        .where(translation.c.verse_id == verses.c.id, translation.c.language == "en")
+        .order_by(
+            sa.case(
+                (translation.c.kind == "contemporary", 0),
+                (translation.c.kind == "archive", 1),
+                else_=2,
+            ),
+            translation.c.id,
+        )
+        .limit(1)
+        .correlate(verses)
+        .scalar_subquery()
+    )
     return sa.select(
-        *(column for column in verses.c if column.name not in {"status", "updated_at"})
+        *(column for column in verses.c if column.name not in {"status", "updated_at"}),
+        preview.label("translation_preview"),
+        has_commentary().label("has_commentary"),
     ).where(verses.c.status == "published")
+
+
+def has_commentary():
+    return sa.or_(
+        *(
+            sa.select(table.c.verse_id)
+            .where(table.c.verse_id == verses.c.id)
+            .correlate(verses)
+            .exists()
+            for table in (
+                tables["word_analysis"],
+                tables["explanations"],
+                tables["commentaries"],
+            )
+        )
+    )
+
+
+def chapter_summaries():
+    analysed = (
+        sa.select(verses.c.id)
+        .where(
+            verses.c.chapter_id == chapters.c.id,
+            verses.c.status == "published",
+            has_commentary(),
+        )
+        .correlate(chapters)
+        .exists()
+    )
+    return sa.select(chapters, analysed.label("has_commentary"))
 
 
 def projection(data: list[dict[str, Any]], fields: str | None):
@@ -96,12 +144,14 @@ def meta(request: Request, db: DB):
 
 @router.get("/chapters")
 def list_chapters(request: Request, db: DB):
-    return reply(request, rows(db, sa.select(chapters).order_by(chapters.c.id)))
+    return reply(request, rows(db, chapter_summaries().order_by(chapters.c.id)))
 
 
 @router.get("/chapters/{chapter}")
 def get_chapter(request: Request, db: DB, chapter: chapter_number):
-    return reply(request, one(db, selected("chapters", "id", chapter, "id"), "Chapter"))
+    return reply(
+        request, one(db, chapter_summaries().where(chapters.c.id == chapter), "Chapter")
+    )
 
 
 @router.get("/chapters/{chapter}/verses")

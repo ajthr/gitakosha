@@ -6,6 +6,8 @@
 .nav-item { display: grid; min-height: 46px; gap: 1px; padding: 5px 8px; border: 1px solid transparent; border-radius: var(--radius-control); text-decoration: none; flex-shrink: 0 }
 .nav-item[aria-current='page'] { border-color: var(--accent); background: var(--accent-soft) }
 .nav-item strong { font-size: .75rem; line-height: 1.35 }
+.nav-item-meta { display: flex; align-items: baseline; gap: 6px; color: var(--ink-muted); font-size: .7rem }
+.nav-item-meta strong { color: var(--accent-ink) }
 .nav-item small { display: block; overflow: hidden; color: var(--ink-muted); text-overflow: ellipsis; white-space: nowrap; font-size: .76rem }
 .hint { color: var(--ink-muted); font-size: .8rem }
 .hero { border: 1px solid var(--border); border-top: var(--border-rail) solid var(--accent); border-radius: var(--radius-card); padding: 20px 24px; margin-bottom: 14px; background: var(--surface) }

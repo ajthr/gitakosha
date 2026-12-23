@@ -114,6 +114,7 @@ components:
         name_en: {type: string}
         summary: {type: [string, 'null']}
         verse_count: {type: integer}
+        has_commentary: {type: boolean, description: Whether the chapter includes verse analysis or commentary}
     Prelude:
       type: object
       required: [sanskrit, iast, translation]
@@ -131,6 +132,8 @@ components:
         sanskrit: {type: string}
         iast: {type: string}
         speaker_id: {type: [string, 'null']}
+        translation_preview: {type: [string, 'null'], description: Opening text of the preferred English translation}
+        has_commentary: {type: boolean, description: Whether this verse includes analysis or commentary}
         listener_id: {type: [string, 'null']}
         alt_number_701: {type: [integer, 'null']}
         numbering_note: {type: [string, 'null']}
